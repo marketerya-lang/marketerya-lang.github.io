@@ -6,6 +6,9 @@
 <title>내 주차 위치</title>
 <meta name="claude:search" content="주차한 층과 기둥 번호를 한 번에 기록하는 모바일 웹앱입니다. 아파트 B1/B2 버튼을 누르면 바로 저장되고, 다른 건물은 이름과 층, 기둥 번호, 메모, 사진을 남길 수 있습니다. 주차장 기둥 표지판처럼 보이는 큰 카드에 현재 위치가 표시되며 기록 내역도 볼 수 있습니다. Parking spot saver, where did I park app.">
 <meta name="theme-color" content="#1b1d20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="주차위치">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -67,7 +70,7 @@ h2{font-size:24px;margin-bottom:14px}
 #detail{margin-top:24px;padding:18px;border-radius:16px;background:var(--card)}
 #detail[hidden]{display:none}
 /* 하단 홍보 배너 (사이언스러너 유튜브) */
-:root{--ad:calc(68px + var(--nb,0px))}
+:root{--nb:env(safe-area-inset-bottom,0px);--ad:calc(68px + var(--nb,0px))}
 #hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:10px;height:var(--ad);padding:0 max(12px,env(safe-area-inset-right,0px)) var(--nb,0px) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,#ffd21f 0,#ffd21f 48%,#ffd21f00 78%),url(banner-scene.jpg) right center/auto 100% no-repeat #fff;color:#141518;text-decoration:none;border-top:2px solid #141518}
 #hb img{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #141518;background:#ffd21f}
 #hb span{flex:1;line-height:1.2}
@@ -75,6 +78,8 @@ h2{font-size:24px;margin-bottom:14px}
 #hb small{font-size:13px;font-weight:700}
 #hb i{flex:none;font-style:normal;font-weight:700;font-size:14px;background:#ff2a2a;color:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 2px 0 #141518}
 html.native{--nb:18px}
+body:has(#tut.open),body:has(#pop.open){--ad:0px}
+body:has(#tut.open) #hb,body:has(#pop.open) #hb{display:none}
 #detail label.f{display:block;font-weight:700;margin:12px 0 6px}
 #detail label.f:first-of-type{margin-top:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -127,6 +132,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .scr li button.miss{animation:shake .3s}
 .scr .tip{margin:10px 18px 14px;font-size:14px;color:#444}
 .scr .tip b{color:#16181b}
+.scr .cp{display:block;margin-top:8px;min-height:40px;background:#16181b;color:#fff;font-weight:700;font-size:14px}
 @keyframes pulse{50%{box-shadow:0 0 0 3px #141518 inset,0 0 0 6px #ffd21f88}}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #tut .nav{display:flex;gap:10px;margin-top:auto}
@@ -446,7 +452,32 @@ const BASE=[
 // 앱 버전: 블루투스는 앱이 직접 감지하므로 와이파이 루틴만 안내
 if(NATIVE)BASE[5]={t:'테스트해 보기',d:'집에서 휴대폰 와이파이를 껐다 켜 보세요. 주차위치 앱이 저절로 열리면 성공이에요.',f:[
   {h:'빠른 설정',i:['Wi-Fi','블루투스','소리'],k:0,tip:'위에서 아래로 내려 <b>Wi-Fi</b>를 껐다 켜세요.'}]};
-const TUT=(NATIVE?BASE.filter((_,i)=>![0,2,3].includes(i)):BASE).map((x,i)=>({...x,t:(i+1)+'. '+(NATIVE?x.t.replace('루틴 ②','루틴'):x.t).replace(/^\d+\.\s*/,'')}));
+// 아이폰: 삼성 루틴 대신 단축어 자동화로 안내
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const APP_URL='https://marketerya-lang.github.io/parking/';
+const URLTIP='주소에 <b>marketerya-lang.github.io/parking</b> 을 넣으세요.<button class="cp" type="button">주소 복사하기</button>';
+const IOS_TUT=[
+ {t:'홈 화면에 추가',d:'Safari로 이 페이지를 연 채로 아래쪽 공유 버튼(네모에 위 화살표)을 누르세요.',f:[
+  {h:'공유',i:['북마크 추가','즐겨찾기에 추가','홈 화면에 추가','페이지에서 찾기'],k:2},
+  {h:'홈 화면에 추가',i:['웹 앱으로 열기','추가'],k:1,tip:'<b>웹 앱으로 열기</b> 옵션이 보이면 <b>꺼 주세요</b>. 단축어로 열 때와 기록이 같은 곳에 저장돼요.'}]},
+ {t:'단축어 자동화 열기',d:'아이폰에 기본으로 있는 단축어 앱을 여세요.',f:[
+  {h:'단축어',i:['단축어','자동화','갤러리'],k:1,tip:'화면 아래쪽 <b>자동화</b> 탭이에요.'},
+  {h:'자동화',i:['+ 새로운 자동화'],k:0}]},
+ {t:'차에서 내리면 열기',d:'차 블루투스가 끊기면 이 페이지가 열려 B1/B2를 고를 수 있어요.',f:[
+  {h:'새로운 자동화',i:['특정 시간','도착','출발','CarPlay','블루투스','Wi-Fi'],k:4,tip:'CarPlay를 쓰면 <b>CarPlay</b>를 골라도 돼요.'},
+  {h:'블루투스',i:['기기: 내 차','연결될 때','연결 해제될 때','즉시 실행'],k:2,tip:'아래쪽 <b>즉시 실행</b>도 골라 두세요. 그래야 묻지 않고 바로 열려요.'},
+  {h:'동작 추가',i:['URL 열기','메시지 보내기','음악 재생'],k:0},
+  {h:'URL 열기',i:['URL: '+APP_URL,'완료'],k:1,tip:URLTIP}]},
+ {t:'집을 나서면 위치 보기',d:'집 와이파이가 끊기면 이 페이지가 열려 주차 위치를 크게 보여줘요.',f:[
+  {h:'자동화',i:['차에서 내리면','+ 새로운 자동화'],k:1},
+  {h:'새로운 자동화',i:['특정 시간','도착','출발','CarPlay','블루투스','Wi-Fi'],k:5},
+  {h:'Wi-Fi',i:['네트워크: 우리집 와이파이','연결될 때','연결 해제될 때','즉시 실행'],k:2,tip:'<b>즉시 실행</b>도 골라 두세요.'},
+  {h:'동작 추가',i:['URL 열기','메시지 보내기','음악 재생'],k:0},
+  {h:'URL 열기',i:['URL: '+APP_URL,'완료'],k:1,tip:URLTIP}]},
+ {t:'테스트해 보기',d:'설정 앱에서 블루투스를 껐다 켜 보세요. 이 페이지가 저절로 열리면 성공이에요.',f:[
+  {h:'설정',i:['Wi-Fi','블루투스','셀룰러'],k:1,tip:'제어 센터의 버튼은 연결을 완전히 끊지 않아서 <b>설정 앱</b>에서 꺼야 해요.'}]}
+];
+const TUT=IOS&&!NATIVE?IOS_TUT.map((x,i)=>({...x,t:(i+1)+'. '+x.t})):(NATIVE?BASE.filter((_,i)=>![0,2,3].includes(i)):BASE).map((x,i)=>({...x,t:(i+1)+'. '+(NATIVE?x.t.replace('루틴 ②','루틴'):x.t).replace(/^\d+\.\s*/,'')}));
 const FR=TUT.flatMap((st,si)=>st.f.map((f,fi)=>({...f,si,fi})));
 let tf=0;
 function tutRender(){
@@ -458,10 +489,10 @@ function tutRender(){
  $('tutPrev').disabled=tf===0;$('tutPrev').style.visibility=tf===0?'hidden':'visible';
  $('tutNext').textContent=tf===FR.length-1?'완료':'다음';
 }
-function tutOpen(){tf=matchMedia('(display-mode: standalone)').matches?TUT[0].f.length:0;tutRender();$('tut').classList.add('open');$('pop').classList.remove('open')}
+function tutOpen(){tf=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?TUT[0].f.length:0;tutRender();$('tut').classList.add('open');$('pop').classList.remove('open')}
 function tutClose(){$('tut').classList.remove('open');S.tutDone=true;save()}
 function tutGo(d){const n=tf+d;if(n>=FR.length){tutClose();toast('설정 완료! 이제 층만 누르면 돼요');return}if(n>=0){tf=n;tutRender()}}
-$('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('hi'))tutGo(1);else{b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss');toast('노란 칸을 눌러 주세요')}});
+$('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('cp')){navigator.clipboard?.writeText(APP_URL).then(()=>toast('주소를 복사했어요'),()=>toast(APP_URL));return}if(b.classList.contains('hi'))tutGo(1);else{b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss');toast('노란 칸을 눌러 주세요')}});
 $('tutNext').onclick=()=>tutGo(1);$('tutPrev').onclick=()=>tutGo(-1);$('tutX').onclick=tutClose;
 $('guideBtn').onclick=tutOpen;$('guideBtn2').onclick=tutOpen;
 // 앱 버전은 블루투스를 직접 감지하므로 루틴 가이드를 보여주지 않음
