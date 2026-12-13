@@ -1,0 +1,139 @@
+package com.marketerya.parkingspot;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
+
+@CapacitorPlugin(
+    name = "ParkingNative",
+    permissions = {
+        @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_CONNECT }),
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
+)
+public class ParkingNativePlugin extends Plugin {
+    private static WeakReference<ParkingNativePlugin> self = new WeakReference<>(null);
+
+    @Override
+    public void load() {
+        self = new WeakReference<>(this);
+        Notifier.channel(getContext());
+    }
+
+    /** 앱이 열려 있을 때 알림에서 층을 누르면 화면에 바로 반영 */
+    static void ping() {
+        ParkingNativePlugin p = self.get();
+        if (p != null) p.notifyListeners("pending", new JSObject());
+    }
+
+    private boolean btOk() {
+        return Build.VERSION.SDK_INT < 31
+            || ContextCompat.checkSelfPermission(getContext(), Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean notifOk() { return NotificationManagerCompat.from(getContext()).areNotificationsEnabled(); }
+
+    private JSObject status() {
+        Context c = getContext();
+        JSObject r = new JSObject();
+        r.put("carName", Store.carName(c));
+        r.put("carAddress", Store.carAddress(c));
+        r.put("bluetooth", btOk());
+        r.put("notifications", notifOk());
+        return r;
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) { call.resolve(status()); }
+
+    @PluginMethod
+    public void requestPermissions(PluginCall call) {
+        List<String> need = new ArrayList<>();
+        if (!btOk()) need.add("bluetooth");
+        if (Build.VERSION.SDK_INT >= 33 && !notifOk()) need.add("notifications");
+        if (need.isEmpty()) { call.resolve(status()); return; }
+        requestPermissionForAliases(need.toArray(new String[0]), call, "permsDone");
+    }
+
+    @PermissionCallback
+    private void permsDone(PluginCall call) { call.resolve(status()); }
+
+    @SuppressLint("MissingPermission")
+    @PluginMethod
+    public void pairedDevices(PluginCall call) {
+        if (!btOk()) { call.reject("블루투스 권한이 필요해요"); return; }
+        BluetoothManager bm = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter a = bm == null ? null : bm.getAdapter();
+        if (a == null) { call.reject("이 휴대폰은 블루투스를 지원하지 않아요"); return; }
+        JSArray list = new JSArray();
+        try {
+            for (BluetoothDevice d : a.getBondedDevices()) {
+                JSObject o = new JSObject();
+                String n = d.getName();
+                o.put("name", n == null ? d.getAddress() : n);
+                o.put("address", d.getAddress());
+                list.put(o);
+            }
+        } catch (SecurityException e) { call.reject("블루투스 권한이 필요해요"); return; }
+        JSObject r = new JSObject();
+        r.put("devices", list);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void setCar(PluginCall call) {
+        Store.setCar(getContext(), call.getString("address", ""), call.getString("name", ""));
+        call.resolve(status());
+    }
+
+    @PluginMethod
+    public void setFloors(PluginCall call) {
+        JSArray f = call.getArray("floors", new JSArray());
+        Store.setFloors(getContext(), f);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void takePending(PluginCall call) {
+        JSONArray a = Store.takePending(getContext());
+        JSObject r = new JSObject();
+        try { r.put("items", new JSArray(a.toString())); } catch (Exception e) { r.put("items", new JSArray()); }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void testNotify(PluginCall call) {
+        Notifier.ask(getContext());
+        call.resolve(status());
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i);
+        call.resolve();
+    }
+}

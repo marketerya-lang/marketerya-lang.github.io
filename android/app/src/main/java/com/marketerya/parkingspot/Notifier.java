@@ -1,0 +1,72 @@
+package com.marketerya.parkingspot;
+
+import android.annotation.SuppressLint;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import org.json.JSONArray;
+
+final class Notifier {
+    static final String CHANNEL = "park";
+    static final int ID = 1001;
+    private Notifier() {}
+
+    static void channel(Context c) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "주차 기록", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("차에서 내릴 때 주차한 층을 물어봐요");
+            c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        }
+    }
+
+    private static PendingIntent openApp(Context c) {
+        Intent i = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void post(Context c, NotificationCompat.Builder b) {
+        NotificationManagerCompat m = NotificationManagerCompat.from(c);
+        if (!m.areNotificationsEnabled()) return;
+        try { m.notify(ID, b.build()); } catch (SecurityException ignored) {}
+    }
+
+    /** 차 블루투스가 끊겼을 때: 층 버튼이 달린 알림 */
+    static void ask(Context c) {
+        channel(c);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_park)
+            .setContentTitle("주차했어요? 몇 층인가요?")
+            .setContentText("층을 누르면 바로 저장돼요")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openApp(c))
+            .setAutoCancel(true);
+        JSONArray fs = Store.floors(c);
+        for (int i = 0; i < Math.min(3, fs.length()); i++) {
+            String f = fs.optString(i);
+            Intent it = new Intent(c, FloorReceiver.class).setAction("park." + f).putExtra("floor", f);
+            PendingIntent pi = PendingIntent.getBroadcast(c, 100 + i, it, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            b.addAction(0, f, pi);
+        }
+        post(c, b);
+    }
+
+    static void saved(Context c, String floor) {
+        channel(c);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_park)
+            .setContentTitle("입차 완료 · " + floor)
+            .setContentText("눌러서 기둥 번호를 추가할 수 있어요")
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(openApp(c))
+            .setAutoCancel(true)
+            .setSilent(true);
+        post(c, b);
+    }
+}
