@@ -42,6 +42,7 @@ h2{font-size:24px;margin-bottom:14px}
 #sign .pl{font-family:"Black Han Sans",sans-serif;font-size:clamp(38px,11vw,64px);line-height:1;padding:8px 14px;border-radius:12px;background:#141518;color:#f6f5f0}
 #sign .meta{padding:6px 20px 14px;font-size:16px;color:#3c4046}
 #sign .meta strong{color:#141518}
+#sign .st{display:inline-block;font-weight:700;font-size:14px;background:#141518;color:var(--yel);border-radius:999px;padding:2px 10px;margin-right:8px;vertical-align:1px}
 #sign .meta .memo{display:block;margin-top:2px}
 #sign img{display:block;width:100%;max-height:240px;object-fit:cover}
 #sign .haz{height:22px;background:repeating-linear-gradient(-45deg,var(--yel) 0 16px,#141518 16px 32px)}
@@ -83,7 +84,7 @@ h2{font-size:24px;margin-bottom:14px}
 details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
-#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translate(-50%,120px);background:var(--yel);color:#141518;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0005;transition:transform .25s;z-index:9}
+#toast{white-space:nowrap;position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translate(-50%,120px);background:var(--yel);color:#141518;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0005;transition:transform .25s;z-index:9}
 #toast.show{transform:translate(-50%,0)}
 #dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 #dlg.open{display:flex}
@@ -195,8 +196,8 @@ function renderSign(){
  sg.className='';
  sg.innerHTML=`<div class="lv" style="background:${colorOf(c.floor)}"><span class="fl">${esc(c.floor)}</span>${c.pillar?`<span class="pl">${esc(c.pillar)}</span>`:''}</div>`+
   (c.photo?`<img src="${esc(c.photo)}" alt="주차 위치 사진">`:'')+
-  `<div class="meta"><strong>${esc(c.place)}</strong> · ${when(c.t)} (${ago(c.t)})${c.memo?`<span class="memo">${esc(c.memo)}</span>`:''}</div><div class="haz"></div>`;
- $('acts').innerHTML='<button id="editBtn">기둥 번호·메모 수정</button><button class="go" id="outBtn">출차 완료</button>';
+  `<div class="meta"><span class="st">입차 완료</span><strong>${esc(c.place)}</strong> · ${when(c.t)} (${ago(c.t)})${c.memo?`<span class="memo">${esc(c.memo)}</span>`:''}</div><div class="haz"></div>`;
+ $('acts').innerHTML=`<button class="go" id="editBtn">${c.pillar?'기둥 번호·메모 수정':'기둥 번호 추가'}</button><button id="outBtn">차 뺄 때 누르기</button>`;
 }
 
 function renderPlaces(){
@@ -249,7 +250,7 @@ function park(floor){
  S.hist=S.hist.slice(0,30);
  save();renderAll();openDetail();
  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
- toast(place.name+' '+floor+' 저장됨');
+ toast('입차 완료 · '+place.name+' '+floor);
 }
 function openDetail(){
  const c=S.cur;if(!c)return;
@@ -278,7 +279,7 @@ $('photo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
 $('doneBtn').onclick=()=>{closeDetail();window.scrollTo({top:0,behavior:'smooth'});toast('저장 완료')};
 $('acts').addEventListener('click',e=>{
  if(e.target.id==='editBtn'){openDetail();$('pillar').focus()}
- if(e.target.id==='outBtn')ask('출차 완료로 표시할까요? 기록은 최근 기록에 남아요.',()=>{S.hist.unshift(S.cur);S.cur=null;S.hist=S.hist.slice(0,30);save();closeDetail();renderAll();toast('출차 완료')});
+ if(e.target.id==='outBtn')ask('차를 뺐나요? 이 위치는 최근 기록으로 옮겨져요.',()=>{S.hist.unshift(S.cur);S.cur=null;S.hist=S.hist.slice(0,30);save();closeDetail();renderAll();toast('출차 기록됨')});
 });
 $('hist').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.hist=S.hist.filter(h=>h.id!==id);save();renderHist()});
 $('clearAll').onclick=()=>ask('최근 기록을 모두 지울까요?',()=>{S.hist=[];save();renderHist()});
