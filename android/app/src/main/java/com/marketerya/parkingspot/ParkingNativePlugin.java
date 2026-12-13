@@ -62,6 +62,7 @@ public class ParkingNativePlugin extends Plugin {
         r.put("carAddress", Store.carAddress(c));
         r.put("bluetooth", btOk());
         r.put("notifications", notifOk());
+        r.put("popup", Notifier.popupOk(c));
         return r;
     }
 
@@ -123,10 +124,26 @@ public class ParkingNativePlugin extends Plugin {
         call.resolve(r);
     }
 
+    /** 3초 뒤에 보내서 홈 화면이나 잠금 화면에서 팝업을 확인할 수 있게 함 */
     @PluginMethod
     public void testNotify(PluginCall call) {
-        Notifier.ask(getContext());
+        final Context c = getContext().getApplicationContext();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Notifier.ask(c), 3000);
         call.resolve(status());
+    }
+
+    @PluginMethod
+    public void openNotifySettings(PluginCall call) {
+        Intent i;
+        if (Build.VERSION.SDK_INT >= 26) {
+            i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName())
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.CHANNEL);
+        } else {
+            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+        }
+        getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        call.resolve();
     }
 
     @PluginMethod

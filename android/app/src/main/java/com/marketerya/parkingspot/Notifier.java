@@ -12,15 +12,20 @@ import androidx.core.app.NotificationManagerCompat;
 import org.json.JSONArray;
 
 final class Notifier {
-    static final String CHANNEL = "park";
+    static final String CHANNEL = "park_alert";
     static final int ID = 1001;
     private Notifier() {}
 
     static void channel(Context c) {
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "주차 기록", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("차에서 내릴 때 주차한 층을 물어봐요");
-            c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.deleteNotificationChannel("park"); // 예전 버전 채널 정리
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "주차 층 묻기", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("차에서 내릴 때 화면 위에 팝업으로 주차한 층을 물어봐요");
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[] { 0, 250, 120, 250 });
+            ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
         }
     }
 
@@ -43,7 +48,9 @@ final class Notifier {
             .setSmallIcon(R.drawable.ic_stat_park)
             .setContentTitle("주차했어요? 몇 층인가요?")
             .setContentText("층을 누르면 바로 저장돼요")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(openApp(c))
             .setAutoCancel(true);
@@ -55,6 +62,14 @@ final class Notifier {
             b.addAction(0, f, pi);
         }
         post(c, b);
+    }
+
+    /** 팝업(헤드업)으로 뜰 수 있는 설정인지 */
+    static boolean popupOk(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return true;
+        channel(c);
+        NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL);
+        return ch != null && ch.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
     }
 
     static void saved(Context c, String floor) {
