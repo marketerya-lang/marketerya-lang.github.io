@@ -5,6 +5,9 @@ on:
     branches: [android-app]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,3 +33,12 @@ jobs:
         with:
           name: parking-app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: 바로 받을 수 있는 링크로 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk parking-app.apk
+          gh release delete android-test -y --cleanup-tag || true
+          gh release create android-test parking-app.apk --target "$GITHUB_SHA" --prerelease \
+            --title "주차위치 앱 테스트 버전" \
+            --notes "휴대폰에서 parking-app.apk를 눌러 받은 뒤 설치하세요. 테스트용이라 광고는 Test Ad로 나와요."
