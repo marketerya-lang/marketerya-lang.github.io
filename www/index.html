@@ -63,9 +63,18 @@ h2{font-size:24px;margin-bottom:14px}
 .floors button.on::after{content:"";position:absolute;inset:-4px;border:3px solid var(--ink);border-radius:19px}
 .custom{display:flex;gap:8px;margin-top:10px}
 .custom button{flex:none;font-weight:700}
-.custom[hidden],[hidden]{display:none}
+.custom[hidden],[hidden]{display:none!important}
 #detail{margin-top:24px;padding:18px;border-radius:16px;background:var(--card)}
 #detail[hidden]{display:none}
+/* 하단 홍보 배너 (사이언스러너 유튜브) */
+:root{--ad:calc(68px + var(--nb,0px))}
+#hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:12px;height:var(--ad);padding:0 max(16px,env(safe-area-inset-right,0px)) var(--nb,0px) max(12px,env(safe-area-inset-left,0px));background:#0c1730;color:#fff;text-decoration:none;border-top:1px solid #ffffff1f}
+#hb svg{flex:none;width:52px;height:52px}
+#hb span{flex:1;line-height:1.25}
+#hb b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px;color:#7fe3ff}
+#hb small{font-size:14px;color:#c7d3ea}
+#hb i{flex:none;font-style:normal;font-weight:700;font-size:14px;background:#ff2a2a;color:#fff;border-radius:999px;padding:8px 14px}
+html.native{--nb:18px}
 #detail label.f{display:block;font-weight:700;margin:12px 0 6px}
 #detail label.f:first-of-type{margin-top:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -218,6 +227,11 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <div class="nav"><button id="tutPrev">이전</button><button id="tutNext">다음</button></div>
  </div>
 </div>
+<a id="hb" href="https://www.youtube.com/results?search_query=%EC%82%AC%EC%9D%B4%EC%96%B8%EC%8A%A4%EB%9F%AC%EB%84%88" target="_blank" rel="noopener" aria-label="사이언스러너 유튜브 채널 보러 가기">
+ <svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="12" fill="#13244a"/><g fill="none" stroke="#7fe3ff" stroke-width="2.2"><ellipse cx="26" cy="26" rx="19" ry="7.5"/><ellipse cx="26" cy="26" rx="19" ry="7.5" transform="rotate(60 26 26)"/><ellipse cx="26" cy="26" rx="19" ry="7.5" transform="rotate(-60 26 26)"/></g><circle cx="26" cy="26" r="9" fill="#ff2a2a"/><path d="M23.4 21.6v8.8l7.2-4.4z" fill="#fff"/><circle cx="44.5" cy="26" r="2.4" fill="#ffd21f"/></svg>
+ <span><b>사이언스러너</b><small>유튜브에서 과학 영상 보기</small></span>
+ <i>보러 가기</i>
+</a>
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button id="dlgYes" class="done">확인</button></div></div></div>
 
@@ -451,7 +465,7 @@ $('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('tutNext').onclick=()=>tutGo(1);$('tutPrev').onclick=()=>tutGo(-1);$('tutX').onclick=tutClose;
 $('guideBtn').onclick=tutOpen;$('guideBtn2').onclick=tutOpen;
 // 앱 버전은 블루투스를 직접 감지하므로 루틴 가이드를 보여주지 않음
-if(NATIVE){$('guideBtn').hidden=true;$('guideBtn2').hidden=true}
+if(NATIVE){$('guideBtn').hidden=true;$('guideBtn2').hidden=true;document.documentElement.classList.add('native')}
 if(!hadHash){if(!S.tutDone&&!NATIVE)tutOpen();else showPop()}
 window.addEventListener('hashchange',quick);
 if(!NATIVE&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
@@ -481,9 +495,12 @@ if(NATIVE){
  pull();natStat();syncFloors();
 
  // 하단 배너 광고 (지금은 구글 테스트 광고)
- const AD_UNIT='ca-app-pub-3940256099942544/9214589741',AD_TEST=true;
+ // 지금은 AdMob 대신 사이언스러너 홍보 배너(#hb)를 씀. 나중에 AdMob으로 바꾸려면 USE_ADMOB=true, #hb 숨기기
+ const USE_ADMOB=false,AD_UNIT='ca-app-pub-3940256099942544/9214589741',AD_TEST=true;
+ if(USE_ADMOB){$('hb').hidden=true;document.documentElement.style.setProperty('--ad','0px');
  AD.addListener('bannerAdSizeChanged',z=>document.documentElement.style.setProperty('--ad',((z&&z.height)||0)+'px'));
  AD.initialize({initializeForTesting:AD_TEST}).then(()=>AD.showBanner({adId:AD_UNIT,isTesting:AD_TEST,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0})).catch(()=>{});
+ }
 }
 }
 </script>
