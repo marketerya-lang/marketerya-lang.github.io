@@ -197,7 +197,7 @@ function renderSign(){
  sg.innerHTML=`<div class="lv" style="background:${colorOf(c.floor)}"><span class="fl">${esc(c.floor)}</span>${c.pillar?`<span class="pl">${esc(c.pillar)}</span>`:''}</div>`+
   (c.photo?`<img src="${esc(c.photo)}" alt="주차 위치 사진">`:'')+
   `<div class="meta"><span class="st">입차 완료</span><strong>${esc(c.place)}</strong> · ${when(c.t)} (${ago(c.t)})${c.memo?`<span class="memo">${esc(c.memo)}</span>`:''}</div><div class="haz"></div>`;
- $('acts').innerHTML=`<button class="go" id="editBtn">${c.pillar?'기둥 번호·메모 수정':'기둥 번호 추가'}</button><button id="outBtn">차 뺄 때 누르기</button>`;
+ $('acts').innerHTML=`<button class="go" id="editBtn">${c.pillar?'기둥 번호·메모 수정':'기둥 번호 추가'}</button>`;
 }
 
 function renderPlaces(){
@@ -279,7 +279,6 @@ $('photo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||
 $('doneBtn').onclick=()=>{closeDetail();window.scrollTo({top:0,behavior:'smooth'});toast('저장 완료')};
 $('acts').addEventListener('click',e=>{
  if(e.target.id==='editBtn'){openDetail();$('pillar').focus()}
- if(e.target.id==='outBtn')ask('차를 뺐나요? 이 위치는 최근 기록으로 옮겨져요.',()=>{S.hist.unshift(S.cur);S.cur=null;S.hist=S.hist.slice(0,30);save();closeDetail();renderAll();toast('출차 기록됨')});
 });
 $('hist').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.hist=S.hist.filter(h=>h.id!==id);save();renderHist()});
 $('clearAll').onclick=()=>ask('최근 기록을 모두 지울까요?',()=>{S.hist=[];save();renderHist()});
