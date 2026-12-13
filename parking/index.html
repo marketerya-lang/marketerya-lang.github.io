@@ -86,6 +86,18 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
 #toast{white-space:nowrap;position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translate(-50%,120px);background:var(--yel);color:#141518;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0005;transition:transform .25s;z-index:9}
 #toast.show{transform:translate(-50%,0)}
+#pop{position:fixed;inset:0;z-index:11;background:var(--asph);color:#f2f2f0;display:none;flex-direction:column;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow-y:auto}
+#pop.open{display:flex}
+#pop .q{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0}
+#pop .big{border-radius:20px;color:#141518;padding:18px 20px 16px;text-align:center}
+#pop .big .fl{display:block;font-family:"Black Han Sans",sans-serif;font-size:clamp(120px,42vw,220px);line-height:.9}
+#pop .big .pl{display:inline-block;margin-top:8px;font-family:"Black Han Sans",sans-serif;font-size:clamp(40px,13vw,72px);line-height:1;padding:8px 16px;border-radius:14px;background:#141518;color:#f6f5f0}
+#pop .sub{font-size:18px;color:#c9ccd1;margin:0}
+#pop img{width:100%;max-height:28vh;object-fit:cover;border-radius:14px}
+#popOk{min-height:64px;font-size:22px;font-weight:700;background:var(--yel);color:#141518;border-radius:16px}
+#pop .new{font-size:15px;color:#a9adb3;margin:6px 0 0}
+#popFloors{display:flex;gap:10px}
+#popFloors button{flex:1;min-height:56px;font-family:"Black Han Sans",sans-serif;font-size:26px;color:#141518}
 #dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 #dlg.open{display:flex}
 #dlg div{background:var(--bg);border-radius:16px;padding:20px;max-width:360px;width:100%}
@@ -146,6 +158,14 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
  </div>
 </section>
 
+<div id="pop" role="dialog" aria-modal="true" aria-labelledby="popQ">
+ <p class="q" id="popQ">내 차는 여기 있어요</p>
+ <div class="big" id="popSign"></div>
+ <p class="sub" id="popSub"></p>
+ <button id="popOk">확인</button>
+ <p class="new">방금 새로 주차했다면 층을 누르세요</p>
+ <div id="popFloors"></div>
+</div>
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button id="dlgYes" class="done">확인</button></div></div></div>
 
@@ -301,7 +321,27 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
 // 주소 끝에 #b1, #b2 를 붙여 열면 우리 아파트 해당 층으로 바로 저장
 function quick(){const h=location.hash.slice(1).toUpperCase();if(!h)return;const home=S.places.find(p=>p.id==='home');if(home&&home.floors.includes(h)){sel='home';park(h)}try{history.replaceState(null,'',location.pathname)}catch(e){}}
 
+
+// 앱을 열 때마다 현재 주차 위치를 크게 보여주는 팝업
+let popClosed=0;
+function showPop(){
+ const c=S.cur;if(!c)return;
+ $('popSign').style.background=colorOf(c.floor);
+ $('popSign').innerHTML=`<span class="fl">${esc(c.floor)}</span>${c.pillar?`<span class="pl">${esc(c.pillar)}</span>`:''}`;
+ $('popSub').textContent=c.place+' · '+when(c.t)+' ('+ago(c.t)+')'+(c.memo?' · '+c.memo:'');
+ const old=$('pop').querySelector('img');if(old)old.remove();
+ if(c.photo){const im=new Image();im.src=c.photo;im.alt='주차 위치 사진';$('popSub').after(im)}
+ const home=S.places.find(p=>p.id==='home');
+ $('popFloors').innerHTML=(home?home.floors:[]).map(f=>`<button data-f="${esc(f)}" style="background:${colorOf(f)}">${esc(f)}</button>`).join('');
+ $('pop').classList.add('open');
+}
+function hidePop(){$('pop').classList.remove('open');popClosed=Date.now()}
+$('popOk').onclick=()=>{hidePop();try{window.close()}catch(e){}};
+$('popFloors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();sel='home';park(b.dataset.f)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-popClosed>60000&&!$('pop').classList.contains('open'))showPop()});
+const hadHash=!!location.hash;
 renderAll();tick();quick();
+if(!hadHash)showPop();
 window.addEventListener('hashchange',quick);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
