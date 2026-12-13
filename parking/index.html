@@ -98,6 +98,34 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 #pop .new{font-size:15px;color:#a9adb3;margin:6px 0 0}
 #popFloors{display:flex;gap:10px}
 #popFloors button{flex:1;min-height:56px;font-family:"Black Han Sans",sans-serif;font-size:26px;color:#141518}
+#tut{position:fixed;inset:0;z-index:12;background:var(--bg);color:var(--ink);display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
+#tut.open{display:flex}
+#tut .in{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;flex:1}
+#tut .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tut .hd span{font-weight:700;color:var(--soft)}
+#tutX{background:none;font-weight:700}
+#tutBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#tutBar i{display:block;height:100%;background:var(--yel);transition:width .2s}
+#tutT{font-family:"Black Han Sans",sans-serif;font-size:clamp(26px,7vw,34px);line-height:1.1;margin:0}
+#tutD{margin:0;font-size:17px}
+.phone{align-self:center;width:min(100%,300px);border-radius:32px;padding:10px;background:#141518;box-shadow:0 10px 30px #0004}
+.scr{border-radius:24px;background:#f7f7f9;color:#16181b;min-height:330px;overflow:hidden}
+.scr .sb{display:flex;justify-content:space-between;font-size:12px;padding:8px 16px 0;color:#555}
+.scr h3{margin:0;padding:14px 18px 10px;font-size:22px;font-weight:700}
+.scr ul{list-style:none;margin:0 10px;padding:6px 0;background:#fff;border-radius:18px}
+.scr li button{width:100%;text-align:left;background:none;border-radius:12px;padding:0 14px;min-height:48px;font-size:16px;color:#16181b}
+.scr li button.hi{background:var(--yel);font-weight:700;box-shadow:0 0 0 3px #141518 inset;animation:pulse 1.4s infinite}
+.scr li button.miss{animation:shake .3s}
+.scr .tip{margin:10px 18px 14px;font-size:14px;color:#444}
+.scr .tip b{color:#16181b}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #141518 inset,0 0 0 6px #ffd21f88}}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#tut .nav{display:flex;gap:10px;margin-top:auto}
+#tut .nav button{flex:1;font-weight:700;min-height:52px}
+#tutNext{background:var(--ink);color:var(--bg)}
+#tut .note{font-size:13px;color:var(--soft);margin:0;text-align:center}
+.guide{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#2b2e33;color:#f2f2f0;font-size:14px;font-weight:700}
+@media(prefers-reduced-motion:reduce){.scr li button.hi,.scr li button.miss{animation:none}#tutBar i{transition:none}}
 #dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 #dlg.open{display:flex}
 #dlg div{background:var(--bg);border-radius:16px;padding:20px;max-width:360px;width:100%}
@@ -108,7 +136,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <body>
 <section id="top" class="band">
  <div class="wrap">
-  <header><h1>내 차 <b>어디?</b></h1><span id="clock"></span></header>
+  <header><h1>내 차 <b>어디?</b></h1><span><span id="clock"></span> <button class="guide" id="guideBtn">설정 가이드</button></span></header>
   <div id="sign" class="empty" aria-live="polite"></div>
   <div class="acts" id="acts"></div>
   <div class="lane"></div>
@@ -155,6 +183,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
   <p class="small" id="noHist">아직 기록이 없어요.</p>
   <div class="row"><button id="clearAll" style="flex:0 1 auto">기록 전체 삭제</button></div>
   <p class="small" id="storeNote"></p>
+  <div class="row"><button id="guideBtn2" style="flex:0 1 auto">자동 실행 설정 가이드 다시 보기</button></div>
  </div>
 </section>
 
@@ -165,6 +194,17 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
  <button id="popOk">확인</button>
  <p class="new">방금 새로 주차했다면 층을 누르세요</p>
  <div id="popFloors"></div>
+</div>
+<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tutT">
+ <div class="in">
+  <div class="hd"><span id="tutN"></span><button id="tutX">닫기</button></div>
+  <div id="tutBar"><i></i></div>
+  <h2 id="tutT"></h2>
+  <p id="tutD"></p>
+  <div class="phone"><div class="scr" id="tutScr"></div></div>
+  <p class="note">노란 칸을 직접 눌러 보세요. 휴대폰 버전에 따라 메뉴 이름이 조금 다를 수 있어요.</p>
+  <div class="nav"><button id="tutPrev">이전</button><button id="tutNext">다음</button></div>
+ </div>
 </div>
 <div id="toast" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button id="dlgYes" class="done">확인</button></div></div></div>
@@ -341,7 +381,59 @@ $('popFloors').addEventListener('click',e=>{const b=e.target.closest('button');i
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-popClosed>60000&&!$('pop').classList.contains('open'))showPop()});
 const hadHash=!!location.hash;
 renderAll();tick();quick();
-if(!hadHash)showPop();
+
+// 루틴 설정 튜토리얼
+const COND=['시간','위치','Wi-Fi 네트워크','블루투스 기기','충전 상태'];
+const ACT=['소리 및 진동','앱','디스플레이','연결'];
+const TUT=[
+ {t:'1. 앱 설치하기',d:'크롬에서 이 페이지를 연 채로 오른쪽 위 ⋮ 메뉴를 누르세요.',f:[
+  {h:'Chrome 메뉴',i:['새 탭','방문 기록','번역…','설치 및 바로가기 만들기','설정'],k:3},
+  {h:'앱 설치',i:['설치','바로가기 만들기'],k:0,tip:'꼭 <b>설치</b>를 고르세요. 그래야 루틴에서 앱을 고를 수 있어요.'}]},
+ {t:'2. 모드 및 루틴 열기',d:'휴대폰의 설정 앱을 여세요.',f:[
+  {h:'설정',i:['연결','소리 및 진동','알림','디스플레이','모드 및 루틴','배터리'],k:4},
+  {h:'모드 및 루틴',i:['모드','루틴'],k:1,tip:'화면 아래쪽의 <b>루틴</b> 탭이에요.'},
+  {h:'루틴',i:['+ (루틴 추가)'],k:0,tip:'오른쪽 위의 <b>+</b> 버튼이에요.'}]},
+ {t:'3. 루틴 ①: 차에서 내리면',d:'차 블루투스가 끊기면 이 앱이 열리게 해요.',f:[
+  {h:'새 루틴',i:['만약: + 조건 추가','그러면: + 동작 추가'],k:0},
+  {h:'조건 추가',i:COND,k:3},
+  {h:'블루투스 기기',i:['연결됨','연결 해제됨'],k:1},
+  {h:'기기 선택',i:['내 차 (차량 이름)','무선 이어폰'],k:0,tip:'목록에서 <b>내 차</b> 이름을 고르세요.'}]},
+ {t:'4. 루틴 ①: 앱 열기',d:'조건을 넣었으면 이제 동작을 넣어요.',f:[
+  {h:'새 루틴',i:['만약: 블루투스 연결 해제됨','그러면: + 동작 추가'],k:1},
+  {h:'동작 추가',i:ACT,k:1},
+  {h:'앱',i:['앱 열기'],k:0},
+  {h:'앱 선택',i:['카메라','주차위치','캘린더'],k:1},
+  {h:'새 루틴',i:['만약: 블루투스 연결 해제됨','그러면: 주차위치 열기','저장'],k:2,tip:'이름은 <b>주차 기록</b>으로 해 두세요.'}]},
+ {t:'5. 루틴 ②: 집을 나서면',d:'집 와이파이가 끊기면 이 앱이 열려 주차 위치를 크게 보여줘요.',f:[
+  {h:'루틴',i:['주차 기록','+ (루틴 추가)'],k:1},
+  {h:'조건 추가',i:COND,k:2},
+  {h:'Wi-Fi 네트워크',i:['연결됨','연결 해제됨'],k:1},
+  {h:'네트워크 선택',i:['우리집 와이파이','회사 와이파이'],k:0,tip:'<b>집 와이파이</b> 이름을 고르세요.'},
+  {h:'동작 추가',i:ACT,k:1},
+  {h:'앱',i:['앱 열기'],k:0},
+  {h:'앱 선택',i:['카메라','주차위치','캘린더'],k:1},
+  {h:'새 루틴',i:['만약: Wi-Fi 연결 해제됨','그러면: 주차위치 열기','저장'],k:2,tip:'이름은 <b>주차 위치 보기</b>로 해 두세요.'}]},
+ {t:'6. 테스트해 보기',d:'휴대폰 블루투스를 껐다 켜 보세요. 주차위치 앱이 저절로 열리면 성공이에요.',f:[
+  {h:'빠른 설정',i:['Wi-Fi','블루투스','소리'],k:1,tip:'위에서 아래로 내려 <b>블루투스</b>를 껐다 켜세요.'}]}
+];
+const FR=TUT.flatMap((st,si)=>st.f.map((f,fi)=>({...f,si,fi})));
+let tf=0;
+function tutRender(){
+ const f=FR[tf],st=TUT[f.si];
+ $('tutN').textContent=(f.si+1)+' / '+TUT.length+' 단계';
+ $('tutBar').firstElementChild.style.width=((tf+1)/FR.length*100)+'%';
+ $('tutT').textContent=st.t;$('tutD').textContent=st.d;
+ $('tutScr').innerHTML=`<div class="sb"><span>9:41</span><span>LTE 100%</span></div><h3>${esc(f.h)}</h3><ul>${f.i.map((x,n)=>`<li><button data-n="${n}" class="${n===f.k?'hi':''}">${esc(x)}</button></li>`).join('')}</ul>${f.tip?`<p class="tip">${f.tip}</p>`:''}`;
+ $('tutPrev').disabled=tf===0;$('tutPrev').style.visibility=tf===0?'hidden':'visible';
+ $('tutNext').textContent=tf===FR.length-1?'완료':'다음';
+}
+function tutOpen(){tf=matchMedia('(display-mode: standalone)').matches?TUT[0].f.length:0;tutRender();$('tut').classList.add('open');$('pop').classList.remove('open')}
+function tutClose(){$('tut').classList.remove('open');S.tutDone=true;save()}
+function tutGo(d){const n=tf+d;if(n>=FR.length){tutClose();toast('설정 완료! 이제 층만 누르면 돼요');return}if(n>=0){tf=n;tutRender()}}
+$('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('hi'))tutGo(1);else{b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss');toast('노란 칸을 눌러 주세요')}});
+$('tutNext').onclick=()=>tutGo(1);$('tutPrev').onclick=()=>tutGo(-1);$('tutX').onclick=tutClose;
+$('guideBtn').onclick=tutOpen;$('guideBtn2').onclick=tutOpen;
+if(!hadHash){if(!S.tutDone)tutOpen();else showPop()}
 window.addEventListener('hashchange',quick);
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
