@@ -68,12 +68,12 @@ h2{font-size:24px;margin-bottom:14px}
 #detail[hidden]{display:none}
 /* 하단 홍보 배너 (사이언스러너 유튜브) */
 :root{--ad:calc(68px + var(--nb,0px))}
-#hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:12px;height:var(--ad);padding:0 max(16px,env(safe-area-inset-right,0px)) var(--nb,0px) max(12px,env(safe-area-inset-left,0px));background:#0c1730;color:#fff;text-decoration:none;border-top:1px solid #ffffff1f}
-#hb svg{flex:none;width:52px;height:52px}
-#hb span{flex:1;line-height:1.25}
-#hb b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:20px;color:#7fe3ff}
-#hb small{font-size:14px;color:#c7d3ea}
-#hb i{flex:none;font-style:normal;font-weight:700;font-size:14px;background:#ff2a2a;color:#fff;border-radius:999px;padding:8px 14px}
+#hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:10px;height:var(--ad);padding:0 max(12px,env(safe-area-inset-right,0px)) var(--nb,0px) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,#ffd21f 0,#ffd21f 48%,#ffd21f00 78%),url(banner-scene.jpg) right center/auto 100% no-repeat #fff;color:#141518;text-decoration:none;border-top:2px solid #141518}
+#hb img{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #141518;background:#ffd21f}
+#hb span{flex:1;line-height:1.2}
+#hb b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:21px}
+#hb small{font-size:13px;font-weight:700}
+#hb i{flex:none;font-style:normal;font-weight:700;font-size:14px;background:#ff2a2a;color:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 2px 0 #141518}
 html.native{--nb:18px}
 #detail label.f{display:block;font-weight:700;margin:12px 0 6px}
 #detail label.f:first-of-type{margin-top:0}
@@ -228,8 +228,8 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
  </div>
 </div>
 <a id="hb" href="https://www.youtube.com/@sciencerunner" target="_blank" rel="noopener" aria-label="사이언스러너 유튜브 채널 보러 가기">
- <svg viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="12" fill="#13244a"/><g fill="none" stroke="#7fe3ff" stroke-width="2.2"><ellipse cx="26" cy="26" rx="19" ry="7.5"/><ellipse cx="26" cy="26" rx="19" ry="7.5" transform="rotate(60 26 26)"/><ellipse cx="26" cy="26" rx="19" ry="7.5" transform="rotate(-60 26 26)"/></g><circle cx="26" cy="26" r="9" fill="#ff2a2a"/><path d="M23.4 21.6v8.8l7.2-4.4z" fill="#fff"/><circle cx="44.5" cy="26" r="2.4" fill="#ffd21f"/></svg>
- <span><b>사이언스러너</b><small>유튜브에서 과학 영상 보기</small></span>
+ <img src="banner-avatar.png" alt="">
+ <span><b>사이언스러너</b><small>28살 vs 52살, 러닝을 과학으로</small></span>
  <i>보러 가기</i>
 </a>
 <div id="toast" role="status"></div>
