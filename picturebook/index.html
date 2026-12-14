@@ -197,7 +197,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  <div class="dhead" style="background:var(--blue)"><h2>내 도서관 고르기</h2><button class="x" data-close aria-label="닫기">✕</button></div>
  <form class="dbody" onsubmit="return false">
   <label for="sreg">지역</label><select id="sreg"></select>
-  <label for="sq">도서관 이름으로 찾기 (3곳까지)</label><input id="sq" type="search" placeholder="예: 어린이도서관">
+  <label for="sq">도서관 이름으로 찾기 (모두 합쳐 5곳까지, 다른 지역 도서관도 함께 고를 수 있어요)</label><input id="sq" type="search" placeholder="예: 어린이도서관">
   <div id="slibs"></div>
   <div class="acts"><button class="btn" type="button" id="ssave">저장하기</button><button class="btn alt" type="button" data-close>취소</button></div>
  </form>
@@ -332,10 +332,13 @@ const RECO=[
 ];
 const REGIONS=[["11","서울"],["21","부산"],["22","대구"],["23","인천"],["24","광주"],["25","대전"],["26","울산"],["29","세종"],["31","경기"],["32","강원"],["33","충북"],["34","충남"],["35","전북"],["36","전남"],["37","경북"],["38","경남"],["39","제주"]];
 const API="https://picturebook-lib.marketerya.workers.dev";
+const MAXLIB=5;
+/* 처음 쓸 때 자동으로 찾아 둘 도서관 (인천 검단 + 김포 풍무) */
+const HOME={region:"23",regions:["23","31"],names:["풍무도서관","아라이음작은도서관","아라누리도서관"],addr:["이음4로"]};
 
 /* ---------- 저장: 활동·설정은 localStorage, 작품은 IndexedDB (이 폰 안에만) ---------- */
 const LK="pbart.v2";
-let stamps={},works=[],cfg={region:"",libs:[],covers:{},wish:[]};
+let stamps={},works=[],cfg={region:HOME.region,libs:[],covers:{},wish:[],auto:false};
 function loadState(){try{const o=JSON.parse(localStorage.getItem(LK)||"{}");stamps=o.stamps||{};cfg={...cfg,...(o.cfg||{})}}catch(e){}}
 function saveState(){try{localStorage.setItem(LK,JSON.stringify({stamps,cfg}))}catch(e){toast("저장 공간이 부족해요.")}}
 let idb=null;
@@ -383,7 +386,6 @@ async function api(path,params){
  return d.response||{};
 }
 const arr=x=>Array.isArray(x)?x:x?[x]:[];
-const pick=(o,k)=>o&&(o[k]!==undefined?o:o.doc||o.book||o.lib||o);
 const safeImg=u=>typeof u==="string"&&/^https?:\/\//.test(u)?u.replace(/^http:/,"https:"):"";
 const norm=s=>String(s||"").replace(/\s|[『』「」<>()\[\]:·,.!?]/g,"");
 async function findBook(title,author){
@@ -392,7 +394,7 @@ async function findBook(title,author){
  const sur=norm(author).slice(0,2);
  let m=docs.filter(d=>norm(d.bookname).includes(norm(title))&&(!sur||norm(d.authors).includes(sur)));
  if(!m.length)m=docs.filter(d=>norm(d.bookname).includes(norm(title)));
- const isbns=[...new Set(m.map(d=>String(d.isbn13||"")).filter(x=>/^\d{13}$/.test(x)))].slice(0,4);
+ const isbns=[...new Set(m.map(d=>String(d.isbn13||"")).filter(x=>/^\d{13}$/.test(x)))].slice(0,3);
  return{isbns,img:safeImg((m[0]||{}).bookImageURL),name:(m[0]||{}).bookname||title};
 }
 async function checkLibs(isbns){
@@ -408,14 +410,17 @@ async function checkLibs(isbns){
  return out;
 }
 async function whoHas(isbn){
- const r=await api("where",{isbn,region:cfg.region,pageSize:15});
- return arr(r.libs).map(x=>x.lib||x).map(l=>String(l.libName||"")).filter(Boolean);
+ const regs=[...new Set([cfg.region,...cfg.libs.map(l=>l.region)].filter(Boolean))];
+ const out=[];
+ for(const reg of regs){const r=await api("where",{isbn,region:reg,pageSize:15});for(const l of arr(r.libs).map(x=>x.lib||x)){const n=String(l.libName||"");if(n&&!out.includes(n))out.push(n)}}
+ return out.slice(0,20);
 }
 
 /* 도서관에서 찾기 창 */
 async function libFind(title,author,bookId){
  const d=$("#ldlg"),body=$("#lbody");
  $("#ltitle").textContent=title;d.showModal();
+ if(!cfg.libs.length){try{body.innerHTML=`<p class="note">자주 가는 도서관을 찾는 중이에요…</p>`;await autoSetup()}catch(e){body.innerHTML=`<p>${esc(e.message)}</p>`;return}}
  if(!cfg.libs.length){body.innerHTML=`<p>먼저 자주 가는 도서관을 골라 주세요.</p><div class="acts"><button class="btn" data-set>내 도서관 고르기</button></div>`;return}
  body.innerHTML=`<p class="note">찾는 중이에요…</p>`;
  try{
@@ -435,6 +440,21 @@ async function libFind(title,author,bookId){
  }catch(e){body.innerHTML=`<p>${esc(e.message)}</p>`}
 }
 
+async function autoSetup(){
+ if(cfg.libs.length||cfg.auto)return false;
+ const found=[];
+ for(const reg of HOME.regions){
+  const r=await api("libs",{region:reg,pageSize:1000});
+  for(const l of arr(r.libs).map(x=>x.lib||x)){
+   const name=String(l.libName||""),addr=String(l.address||""),code=String(l.libCode||"");
+   if(!code||found.some(f=>f.code===code))continue;
+   if(HOME.names.some(n=>norm(name).includes(norm(n)))||HOME.addr.some(a=>addr.includes(a)))found.push({code,name,region:reg});
+  }
+ }
+ const named=found.filter(f=>HOME.names.some(n=>norm(f.name).includes(norm(n))));
+ cfg.libs=[...named,...found.filter(f=>!named.includes(f))].slice(0,MAXLIB);cfg.auto=true;saveState();
+ return cfg.libs.length>0;
+}
 /* 내 도서관 고르기 창 */
 let libList=[];
 async function loadLibs(){
@@ -492,6 +512,7 @@ function renderGal(){
 }
 const bookCard=(t,a,extra,img)=>`<div class="fcard">${img?`<img class="fcov" src="${esc(img)}" alt="" referrerpolicy="no-referrer" loading="lazy">`:`<div class="fcov ph"></div>`}<div class="fb"><b>${esc(t)}</b><small>${esc(a)}</small>${extra||""}<div class="fa"><button class="btn sm" data-find='${esc(JSON.stringify({t,a}))}'>도서관에서 찾기</button><button class="btn sm alt" data-wish='${esc(JSON.stringify({t,a,img}))}'>담기</button></div></div></div>`;
 function renderFind(){
+ if(!cfg.libs.length&&!cfg.auto&&!renderFind.busy){renderFind.busy=true;autoSetup().then(ok=>{if(ok){renderFind();toast("자주 가는 도서관을 찾아 저장했어요.")}}).catch(()=>{}).finally(()=>{renderFind.busy=false})}
  $("#mylibs").textContent=cfg.libs.length?cfg.libs.map(l=>l.name).join(", "):"아직 고르지 않았어요";
  $("#reco").innerHTML=RECO.map(g=>`<h3 class="fh">${g.th}</h3><div class="fgrid">${g.items.map(x=>bookCard(x.t,x.a,`<p class="idea">${esc(x.i)}</p>`)).join("")}</div>`).join("");
  $("#likeSel").innerHTML=BOOKS.map(b=>`<option value="${b.id}">${b.t}</option>`).join("");
@@ -522,9 +543,11 @@ document.addEventListener("click",async e=>{
  else if(t.dataset.unwish){cfg.wish.splice(+t.dataset.unwish,1);saveState();renderFind()}
  else if(t.hasAttribute("data-set")){t.closest("dialog")?.close();openSet()}
  else if(t.id==="ssave"){const codes=[...$("#slibs").querySelectorAll("input:checked")].map(i=>i.value);
-  const keep=cfg.libs.filter(l=>codes.includes(l.code));const add=libList.filter(l=>codes.includes(l.code)&&!keep.some(k=>k.code===l.code));
-  const next=[...keep,...add];if(next.length>3){toast("도서관은 3곳까지 고를 수 있어요.");return}
-  cfg.libs=next.map(l=>({code:l.code,name:l.name}));cfg.region=$("#sreg").value||cfg.region;saveState();$("#sdlg").close();renderFind();toast("내 도서관을 저장했어요.")}
+  const shown=new Set(libList.map(l=>l.code));const reg=$("#sreg").value;
+  const keep=cfg.libs.filter(l=>!shown.has(l.code)||codes.includes(l.code));
+  const add=libList.filter(l=>codes.includes(l.code)&&!keep.some(k=>k.code===l.code)).map(l=>({code:l.code,name:l.name,region:reg}));
+  const next=[...keep,...add];if(next.length>MAXLIB){toast("도서관은 "+MAXLIB+"곳까지 고를 수 있어요.");return}
+  cfg.libs=next;if(!cfg.region&&reg)cfg.region=reg;saveState();$("#sdlg").close();renderFind();toast("내 도서관을 저장했어요.")}
  else if(t.id==="pop"){const end=new Date(),st=new Date();st.setDate(st.getDate()-90);
   showList($("#popList"),api("popular",{startDt:ymd(st),endDt:ymd(end),age:"6",addCode:"7",region:cfg.region,pageSize:20}).then(r=>arr(r.docs).map(d=>d.doc||d)))}
  else if(t.id==="like"){const b=BOOKS.find(x=>x.id===$("#likeSel").value);
