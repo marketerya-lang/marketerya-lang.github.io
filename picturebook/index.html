@@ -125,8 +125,11 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 @media print{
  html,body{background:#fff!important}
  body>*:not(#psheet){display:none!important}
- #psheet{display:block;color:#000;font:10.5pt/1.45 "Gowun Dodum",sans-serif}
- #psheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #psheet{display:block}
+}
+#pdfstage{position:fixed;left:-10000px;top:0;width:210mm;height:297mm;padding:12mm;background:#fff;overflow:hidden;display:none}
+.sheet{color:#000;font:10.5pt/1.45 "Gowun Dodum",sans-serif;color-scheme:light}
+.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .ps-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #000;padding-bottom:6px;margin-bottom:10px}
  .ps-top h1{font:700 26pt/1 Gaegu,cursive;margin:0}
  .ps-top small{font-size:9.5pt;color:#333}
@@ -142,7 +145,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  .ps-say{background:#fff3b0;border-radius:8px;padding:4px 8px;margin:3px 0;font:700 12.5pt/1.25 Gaegu,cursive}
  .ps-draw{height:92mm;border:1.5px dashed #000;border-radius:10px;position:relative}
  .ps-draw span{position:absolute;top:6px;left:12px;font:700 15pt/1.1 Gaegu,cursive}
- .ps-lines{height:22mm;background:repeating-linear-gradient(#fff 0 6.8mm,#999 6.8mm 7mm)}
+ .ps-lines{height:22mm;display:flex;flex-direction:column}.ps-lines i{flex:1;border-bottom:1px solid #999}
  .pw{display:flex;flex-direction:column;align-items:center;text-align:center}
  .pw-head{font:700 30pt/1 Gaegu,cursive;margin:2mm 0 1mm}
  .pw-sub{font-size:11pt;color:#333;margin-bottom:5mm}
@@ -151,7 +154,6 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  .pw-said{font:700 20pt/1.3 Gaegu,cursive;margin:7mm 8mm 0;max-width:180mm}
  .pw-label{margin-top:8mm;border:1.5px solid #000;padding:3mm 6mm;text-align:left;font-size:11pt;line-height:2;min-width:110mm}
  .ps-foot{margin-top:8px;font-size:8.5pt;color:#555;text-align:center}
-}
 .link{border:0;background:none;color:var(--blue);text-decoration:underline;min-height:40px;padding:0 8px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -243,7 +245,12 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  <div class="dhead" style="background:var(--blue)"><h2>공유할 내용</h2><button class="x" data-close aria-label="닫기">✕</button></div>
  <div class="dbody"><p class="note">아래 내용을 길게 눌러 복사한 뒤 카톡에 붙여 넣으세요.</p><textarea id="shtext" readonly aria-label="공유할 내용"></textarea></div>
 </dialog>
-<div id="psheet" aria-hidden="true"></div>
+<div id="psheet" class="sheet" aria-hidden="true"></div>
+<div id="pdfstage" class="sheet" aria-hidden="true"></div>
+<dialog id="pdfdlg">
+ <div class="dhead" style="background:var(--blue)"><h2>PDF가 준비됐어요</h2><button class="x" data-close aria-label="닫기">✕</button></div>
+ <div class="dbody"><p id="pdfname" class="note"></p><div class="acts"><button class="btn kakao" id="pdfshare">카톡 등으로 공유하기</button><button class="btn alt" id="pdfsave">폰에 저장하기</button></div></div>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -531,7 +538,7 @@ function openBook(id){
  const d=$("#dlg");
  d.innerHTML=`<div class="dhead" style="background:${b.c}"><h2>${b.t}</h2><div>${b.a} · ${b.th}</div><button class="x" data-close aria-label="닫기">✕</button></div>
  <div class="dbody">
-  <div class="acts" style="margin-top:14px"><button class="btn" data-lib="${b.id}">도서관에서 찾기</button><button class="btn alt" data-print="${b.id}">A4로 인쇄하기</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn" data-lib="${b.id}">도서관에서 찾기</button><button class="btn alt" data-print="${b.id}">A4로 인쇄하기</button><button class="btn alt" data-pdf="${b.id}">PDF로 공유하기</button></div>
   <div class="sec"><h3><i>1</i>읽기 전에 물어봐요</h3><ul class="q">${li(b.before)}</ul></div>
   <div class="sec"><h3><i>2</i>읽으면서 멈춰서 물어봐요</h3><ul class="q">${li(b.during)}</ul><p class="note">대답이 엉뚱해도 "그렇게 생각했구나" 하고 받아 주세요. 한 장면에서 오래 머물러도 괜찮아요.</p></div>
   <div class="sec"><h3><i>3</i>미술놀이</h3><div class="art"><h4>${b.art.n}</h4>
@@ -544,6 +551,7 @@ function openBook(id){
  </div>`;
  try{history.replaceState(null,"","#book-"+b.id)}catch(e){}
  d.showModal();d.scrollTop=0;
+ loadPdfLibs().catch(()=>{});
 }
 function renderGal(){
  const g=$("#gal");
@@ -552,7 +560,7 @@ function renderGal(){
  g.innerHTML=s.map(w=>{const b=BOOKS.find(x=>x.id===w.book);const src=imgUrl(w);
   return `<article class="work">${src?`<img src="${src}" alt="${esc((b?b.t:"")+" 독후 작품")}" loading="lazy">`:""}
   <div class="wb">${w.said?`<p class="said" style="margin:0">“${esc(w.said)}”</p>`:""}<small>${esc(b?b.t:"자유 그림")} · ${esc(w.date)}</small>
-  <div class="wact">${src?`<button class="btn sm alt" data-wprint="${esc(w.id)}">A4로 인쇄하기</button>`:""}<button class="del" data-del="${esc(w.id)}">지우기</button></div></div></article>`}).join("");
+  <div class="wact">${src?`<button class="btn sm alt" data-wprint="${esc(w.id)}">인쇄</button><button class="btn sm alt" data-wpdf="${esc(w.id)}">PDF 공유</button>`:""}<button class="del" data-del="${esc(w.id)}">지우기</button></div></div></article>`}).join("");
 }
 const bookCard=(t,a,extra,img)=>`<div class="fcard">${img?`<img class="fcov" src="${esc(img)}" alt="" referrerpolicy="no-referrer" loading="lazy">`:`<div class="fcov ph"></div>`}<div class="fb"><b>${esc(t)}</b><small>${esc(a)}</small>${extra||""}<div class="fa"><button class="btn sm" data-find='${esc(JSON.stringify({t,a}))}'>도서관에서 찾기</button><button class="btn sm alt" data-wish='${esc(JSON.stringify({t,a,img}))}'>담기</button></div></div></div>`;
 function renderFind(){
@@ -570,7 +578,7 @@ async function showList(el,promise){
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 
 /* ---------- 인쇄 (A4 한 장) ---------- */
-function printBook(id){
+function printBook(id,pdf){
  const b=BOOKS.find(x=>x.id===id);if(!b)return;
  const li=a=>a.map(x=>`<li>${x}</li>`).join("");
  $("#psheet").innerHTML=`<div class="ps-top"><div><h1>『${b.t}』 미술놀이</h1><small>${b.a} · ${b.th}</small></div><div class="ps-meta">날짜: ____________<br>이름: ____________</div></div>
@@ -581,14 +589,15 @@ function printBook(id){
   <div class="ps-box"><h2>④ 이렇게 말해 주세요</h2>${b.praise.map(p=>`<div class="ps-say">${p}</div>`).join("")}</div>
   <div class="ps-box"><h2>그림 앞에서 지킬 약속</h2><ul><li>아이 그림에 손대지 않기</li><li>"이게 뭐야?" 대신 "이야기해 줄래?"</li><li>결과보다 고른 색과 들인 시간을 말하기</li><li>다른 아이와 비교하지 않기</li></ul></div>
   <div class="ps-draw ps-wide"><span>⑤ 오늘의 그림 (여기에 그려도 돼요)</span></div>
-  <div class="ps-box ps-wide"><h2>⑥ 아이가 한 말 (그대로 받아 적어요)</h2><div class="ps-lines"></div></div>
+  <div class="ps-box ps-wide"><h2>⑥ 아이가 한 말 (그대로 받아 적어요)</h2><div class="ps-lines"><i></i><i></i><i></i></div></div>
  </div>
  <p class="ps-foot">그림책 미술놀이 · 질문과 활동은 앱에서 만든 예시예요. 책은 꼭 실제 그림책으로 함께 읽어 주세요.</p>`;
+ if(pdf)return makePdf("그림책미술놀이-"+b.t.replace(/[\\/:*?"<>|!]/g,"")+".pdf");
  setTimeout(()=>{try{window.print()}catch(e){toast("이 화면에서는 인쇄할 수 없어요.")}},50);
 }
 
 const eul=t=>{const c=String(t).replace(/[^가-힣]+$/,"").slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?"을":"를"};
-function printWork(id){
+function printWork(id,pdf){
  const w=works.find(x=>x.id===id);const src=w&&imgUrl(w);if(!src)return;
  const b=BOOKS.find(x=>x.id===w.book);
  $("#psheet").innerHTML=`<div class="pw">
@@ -598,9 +607,52 @@ function printWork(id){
   ${w.said?`<div class="pw-said">“${esc(w.said)}”</div>`:""}
   <div class="pw-label">작가: ______________________<br>작품 제목: ______________________</div>
  </div>`;
+ if(pdf)return makePdf("우리아이작품-"+(w.date||today())+".pdf",src);
  const img=$("#pwimg");let done=false;
  const go=()=>{if(done)return;done=true;setTimeout(()=>{try{window.print()}catch(e){toast("이 화면에서는 인쇄할 수 없어요.")}},50)};
  img.onload=go;img.onerror=()=>toast("사진을 불러오지 못했어요.");img.src=src;if(img.complete&&img.naturalWidth)go();
+}
+
+/* ---------- PDF 만들기·공유 ---------- */
+const LIBS=["https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js","https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
+let libsP=null;
+function loadPdfLibs(){
+ if(!libsP)libsP=Promise.all(LIBS.map(u=>new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=u;sc.onload=res;sc.onerror=()=>rej(new Error("lib"));document.head.appendChild(sc)}))).catch(e=>{libsP=null;throw e});
+ return libsP;
+}
+let pdfFile=null,pdfBusy=false;
+async function makePdf(name,imgSrc){
+ if(pdfBusy)return;pdfBusy=true;toast("PDF 만드는 중이에요…");
+ const st=$("#pdfstage");
+ try{
+  await loadPdfLibs();
+  st.innerHTML=$("#psheet").innerHTML;
+  if(imgSrc){const im=st.querySelector("#pwimg");if(im){im.removeAttribute("id");im.src=imgSrc}}
+  st.style.display="block";
+  try{await document.fonts.ready}catch(e){}
+  await Promise.all([...st.querySelectorAll("img")].map(i=>i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=i.onerror=r})));
+  const canvas=await html2canvas(st,{scale:2,backgroundColor:"#ffffff",logging:false});
+  const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+  doc.addImage(canvas.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297);
+  pdfFile=new File([doc.output("blob")],name,{type:"application/pdf"});
+  $("#pdfname").textContent=name;
+  if(!(await sharePdf(true)))$("#pdfdlg").showModal();
+ }catch(e){toast("PDF를 만들지 못했어요. 인터넷 연결을 확인해 주세요.")}
+ finally{st.style.display="none";st.innerHTML="";pdfBusy=false}
+}
+async function sharePdf(auto){
+ if(!pdfFile)return false;
+ if(navigator.canShare&&navigator.canShare({files:[pdfFile]})){
+  try{await navigator.share({files:[pdfFile],title:pdfFile.name});if($("#pdfdlg").open)$("#pdfdlg").close();return true}
+  catch(e){if(e&&e.name==="AbortError")return true;if(auto)return false}
+ }
+ if(!auto)savePdf();
+ return false;
+}
+function savePdf(){
+ if(!pdfFile)return;
+ const a=document.createElement("a");a.href=URL.createObjectURL(pdfFile);a.download=pdfFile.name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast("PDF를 저장했어요.");
 }
 
 /* ---------- 공유 ---------- */
@@ -638,7 +690,7 @@ async function shareBook(id){
 
 /* ---------- 이벤트 ---------- */
 const tabs=["books","find","talk","gal"];
-function tab(n){tabs.forEach(t=>{$("#t-"+t).setAttribute("aria-selected",t===n);$("#v-"+t).hidden=t!==n});if(n==="gal")renderGal();if(n==="find")renderFind();try{history.replaceState(null,"","#"+n)}catch(e){}}
+function tab(n){tabs.forEach(t=>{$("#t-"+t).setAttribute("aria-selected",t===n);$("#v-"+t).hidden=t!==n});if(n==="gal"){renderGal();loadPdfLibs().catch(()=>{})}if(n==="find")renderFind();try{history.replaceState(null,"","#"+n)}catch(e){}}
 tabs.forEach(t=>$("#t-"+t).addEventListener("click",()=>tab(t)));
 $("#tips").innerHTML=TIPS.map(([n,y,w])=>`<div class="tip"><div class="no">${n}</div><div class="yes">${y}</div><small>${w}</small></div>`).join("");
 $("#wbook").innerHTML=BOOKS.map(b=>`<option value="${b.id}">${b.t}</option>`).join("")+`<option value="free">자유 그림</option>`;
@@ -666,6 +718,10 @@ document.addEventListener("click",async e=>{
  else if(t.dataset.share)shareBook(t.dataset.share);
  else if(t.dataset.print)printBook(t.dataset.print);
  else if(t.dataset.wprint)printWork(t.dataset.wprint);
+ else if(t.dataset.pdf)printBook(t.dataset.pdf,true);
+ else if(t.dataset.wpdf)printWork(t.dataset.wpdf,true);
+ else if(t.id==="pdfshare")sharePdf(false);
+ else if(t.id==="pdfsave")savePdf();
  else if(t.dataset.done){const id=t.dataset.done;stamps[id]=(stamps[id]||0)+1;saveState();render();t.closest("dialog").close();toast("도장 쾅! 오늘도 함께 그렸어요.")}
  else if(t.dataset.up){t.closest("dialog").close();openW(t.dataset.up)}
  else if(t.id==="addW")openW();
