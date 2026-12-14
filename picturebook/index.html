@@ -115,6 +115,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 .lib input{width:22px!important;height:22px;flex:none;margin-top:2px}.lib small{display:block;color:var(--soft)}
 #slibs{max-height:50dvh;overflow:auto;margin-top:8px}
 .wish{list-style:none;padding:0;margin:8px 0 0}.wish li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.share{margin-top:28px;padding:18px;border-radius:18px;background:light-dark(#fff6c7,#2b2a1a);text-align:center}
+.share p{margin:0 0 10px}
+.btn.kakao{background:#fee500;color:#191919;width:100%;max-width:360px;font-size:17px}
+#shtext{width:100%;min-height:220px;font-size:15px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 .link{border:0;background:none;color:var(--blue);text-decoration:underline;min-height:40px;padding:0 8px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -201,6 +205,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
   <div id="slibs"></div>
   <div class="acts"><button class="btn" type="button" id="ssave">저장하기</button><button class="btn alt" type="button" data-close>취소</button></div>
  </form>
+</dialog>
+<dialog id="shdlg">
+ <div class="dhead" style="background:var(--blue)"><h2>공유할 내용</h2><button class="x" data-close aria-label="닫기">✕</button></div>
+ <div class="dbody"><p class="note">아래 내용을 길게 눌러 복사한 뒤 카톡에 붙여 넣으세요.</p><textarea id="shtext" readonly aria-label="공유할 내용"></textarea></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -497,8 +505,10 @@ function openBook(id){
    <ol class="steps">${li(b.art.s)}</ol></div></div>
   <div class="sec"><h3><i>4</i>이렇게 말해 주세요</h3><div class="praise">${b.praise.map(p=>`<p>${p}</p>`).join("")}</div></div>
   <div class="acts"><button class="btn red" data-done="${b.id}">오늘 활동 끝! 도장 찍기</button><button class="btn alt" data-up="${b.id}">작품 사진 올리기</button></div>
+  <div class="share"><p>이 놀이가 좋았다면 다른 학부모에게도 알려 주세요.</p><button class="btn kakao" data-share="${b.id}">다른 학부모에게 공유하기</button></div>
   <p class="sample">질문과 활동은 이 앱에서 새로 만든 예시예요. 책 내용은 꼭 실제 책으로 함께 읽어 주세요.</p>
  </div>`;
+ try{history.replaceState(null,"","#book-"+b.id)}catch(e){}
  d.showModal();d.scrollTop=0;
 }
 function renderGal(){
@@ -524,6 +534,39 @@ async function showList(el,promise){
  catch(e){el.innerHTML=`<p>${esc(e.message)}</p>`}
 }
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+/* ---------- 공유 ---------- */
+const APPURL=location.origin+location.pathname;
+function shareText(b){
+ const L=a=>a.map(x=>"- "+x).join("\n");
+ return `[그림책 미술놀이] 『${b.t}』 ${b.a}
+${b.th}
+
+📖 읽기 전에 물어봐요
+${L(b.before)}
+
+🔎 읽으면서 물어봐요
+${L(b.during)}
+
+🎨 미술놀이: ${b.art.n} (${b.art.time})
+준비물: ${b.art.mat.join(", ")}
+${b.art.s.map((x,i)=>(i+1)+". "+x).join("\n")}
+
+💬 이렇게 말해 주세요
+${L(b.praise)}
+
+자세히 보기 👉 ${APPURL}#book-${b.id}`;
+}
+async function shareBook(id){
+ const b=BOOKS.find(x=>x.id===id);if(!b)return;
+ const text=shareText(b);
+ if(navigator.share){
+  try{await navigator.share({title:"그림책 미술놀이 - "+b.t,text});return}
+  catch(e){if(e&&e.name==="AbortError")return}
+ }
+ try{await navigator.clipboard.writeText(text);toast("복사했어요. 카톡 대화창에 붙여 넣으세요.");return}catch(e){}
+ $("#shtext").value=text;$("#shdlg").showModal();$("#shtext").select();
+}
 
 /* ---------- 이벤트 ---------- */
 const tabs=["books","find","talk","gal"];
@@ -552,6 +595,7 @@ document.addEventListener("click",async e=>{
   showList($("#popList"),api("popular",{startDt:ymd(st),endDt:ymd(end),age:"6",addCode:"7",region:cfg.region,pageSize:20}).then(r=>arr(r.docs).map(d=>d.doc||d)))}
  else if(t.id==="like"){const b=BOOKS.find(x=>x.id===$("#likeSel").value);
   showList($("#likeList"),findBook(b.t,b.a).then(f=>{if(!f.isbns.length)throw new Error("이 책 정보를 찾지 못했어요.");return api("reco",{isbn13:f.isbns[0],type:"reader"})}).then(r=>arr(r.docs).map(d=>d.book||d.doc||d).slice(0,12)))}
+ else if(t.dataset.share)shareBook(t.dataset.share);
  else if(t.dataset.done){const id=t.dataset.done;stamps[id]=(stamps[id]||0)+1;saveState();render();t.closest("dialog").close();toast("도장 쾅! 오늘도 함께 그렸어요.")}
  else if(t.dataset.up){t.closest("dialog").close();openW(t.dataset.up)}
  else if(t.id==="addW")openW();
@@ -592,7 +636,8 @@ $("#wform").addEventListener("submit",async e=>{
 });
 
 loadState();render();loadWorks();
-{const h=location.hash.slice(1);if(tabs.includes(h))tab(h)}
+{const h=location.hash.slice(1);if(tabs.includes(h))tab(h);else if(h.startsWith("book-")&&BOOKS.some(b=>b.id===h.slice(5)))openBook(h.slice(5))}
+$("#dlg").addEventListener("close",()=>{if(location.hash.startsWith("#book-"))try{history.replaceState(null,"","#books")}catch(e){}});
 }
 </script>
 </body>
