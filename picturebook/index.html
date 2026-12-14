@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>그림책 미술놀이</title>
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffd23f">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -117,6 +118,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 .wish{list-style:none;padding:0;margin:8px 0 0}.wish li{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .share{margin-top:28px;padding:18px;border-radius:18px;background:light-dark(#fff6c7,#2b2a1a);text-align:center}
 .share p{margin:0 0 10px}
+.help{background:light-dark(#eef1ff,#283265);border-radius:12px;padding:12px 14px;margin:10px 0 0;line-height:1.7}
 .btn.kakao{background:#fee500;color:#191919;width:100%;max-width:360px;font-size:17px}
 #shtext{width:100%;min-height:220px;font-size:15px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
 #psheet{display:none}
@@ -142,7 +144,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  .ps-wide{grid-column:1/-1}
  .ps-chk{list-style:none;padding:0!important}.ps-chk li::before{content:"□ ";font-size:11pt}
  .ps-mat{font-size:9.5pt;margin:0 0 4px;color:#222}
- .ps-say{background:#fff3b0;border-radius:8px;padding:4px 8px;margin:3px 0;font:700 12.5pt/1.25 Gaegu,cursive}
+ .ps-say{background:#fff;border:1.5px solid #000;border-left:6px solid #f2c200;border-radius:8px;padding:4px 8px;margin:3px 0;font:700 12.5pt/1.25 Gaegu,cursive}
  .ps-draw{height:92mm;border:1.5px dashed #000;border-radius:10px;position:relative}
  .ps-draw span{position:absolute;top:6px;left:12px;font:700 15pt/1.1 Gaegu,cursive}
  .ps-lines{height:22mm;display:flex;flex-direction:column}.ps-lines i{flex:1;border-bottom:1px solid #999}
@@ -247,9 +249,15 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 </dialog>
 <div id="psheet" class="sheet" aria-hidden="true"></div>
 <div id="pdfstage" class="sheet" aria-hidden="true"></div>
+<dialog id="prfail">
+ <div class="dhead" style="background:var(--blue)"><h2>인쇄 창이 안 열렸나요?</h2><button class="x" data-close aria-label="닫기">✕</button></div>
+ <div class="dbody"><p class="help">지금 쓰는 화면(카톡이나 다른 앱 안의 브라우저)에서는 인쇄가 안 될 수 있어요.</p>
+  <div class="acts"><button class="btn" id="prpdf">PDF로 저장해서 인쇄하기</button><button class="btn alt" data-close>인쇄 창이 열렸어요</button></div>
+  <p class="note">오른쪽 위 ⋮ 에서 <b>Chrome에서 열기</b>를 누른 뒤 다시 인쇄해도 돼요.</p></div>
+</dialog>
 <dialog id="pdfdlg">
  <div class="dhead" style="background:var(--blue)"><h2>PDF가 준비됐어요</h2><button class="x" data-close aria-label="닫기">✕</button></div>
- <div class="dbody"><p id="pdfname" class="note"></p><div class="acts"><button class="btn kakao" id="pdfshare">카톡 등으로 공유하기</button><button class="btn alt" id="pdfsave">폰에 저장하기</button></div></div>
+ <div class="dbody"><p id="pdfname" class="note"></p><p id="pdfhelp" class="help" hidden></p><div class="acts"><button class="btn kakao" id="pdfshare">카톡 등으로 공유하기</button><button class="btn alt" id="pdfsave">폰에 저장하기</button></div></div>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
@@ -592,8 +600,9 @@ function printBook(id,pdf){
   <div class="ps-box ps-wide"><h2>⑥ 아이가 한 말 (그대로 받아 적어요)</h2><div class="ps-lines"><i></i><i></i><i></i></div></div>
  </div>
  <p class="ps-foot">그림책 미술놀이 · 질문과 활동은 앱에서 만든 예시예요. 책은 꼭 실제 그림책으로 함께 읽어 주세요.</p>`;
- if(pdf)return makePdf("그림책미술놀이-"+b.t.replace(/[\\/:*?"<>|!]/g,"")+".pdf");
- setTimeout(()=>{try{window.print()}catch(e){toast("이 화면에서는 인쇄할 수 없어요.")}},50);
+ const name="그림책미술놀이-"+b.t.replace(/[\\/:*?"<>|!]/g,"")+".pdf";
+ if(pdf)return makePdf(name);
+ doPrint(name);
 }
 
 const eul=t=>{const c=String(t).replace(/[^가-힣]+$/,"").slice(-1).charCodeAt(0);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?"을":"를"};
@@ -607,11 +616,22 @@ function printWork(id,pdf){
   ${w.said?`<div class="pw-said">“${esc(w.said)}”</div>`:""}
   <div class="pw-label">작가: ______________________<br>작품 제목: ______________________</div>
  </div>`;
- if(pdf)return makePdf("우리아이작품-"+(w.date||today())+".pdf",src);
+ const name="우리아이작품-"+(w.date||today())+".pdf";
+ if(pdf)return makePdf(name,src);
  const img=$("#pwimg");let done=false;
- const go=()=>{if(done)return;done=true;setTimeout(()=>{try{window.print()}catch(e){toast("이 화면에서는 인쇄할 수 없어요.")}},50)};
+ const go=()=>{if(done)return;done=true;doPrint(name,src)};
  img.onload=go;img.onerror=()=>toast("사진을 불러오지 못했어요.");img.src=src;if(img.complete&&img.naturalWidth)go();
 }
+
+/* ---------- 인쇄 ---------- */
+let printed=false;
+addEventListener("beforeprint",()=>{printed=true});
+function doPrint(name,src){
+ printed=false;
+ setTimeout(()=>{try{window.print()}catch(e){}},50);
+ setTimeout(()=>{if(!printed){pendingPrint={name,src};$("#prfail").showModal()}},1800);
+}
+let pendingPrint=null;
 
 /* ---------- PDF 만들기·공유 ---------- */
 const LIBS=["https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js","https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"];
@@ -621,7 +641,7 @@ function loadPdfLibs(){
  return libsP;
 }
 let pdfFile=null,pdfBusy=false;
-async function makePdf(name,imgSrc){
+async function makePdf(name,imgSrc,opts){
  if(pdfBusy)return;pdfBusy=true;toast("PDF 만드는 중이에요…");
  const st=$("#pdfstage");
  try{
@@ -636,13 +656,19 @@ async function makePdf(name,imgSrc){
   doc.addImage(canvas.toDataURL("image/jpeg",.92),"JPEG",0,0,210,297);
   pdfFile=new File([doc.output("blob")],name,{type:"application/pdf"});
   $("#pdfname").textContent=name;
+  const can=canShareFile();
+  $("#pdfshare").hidden=!can;$("#pdfhelp").hidden=can;$("#pdfhelp").innerHTML=SHAREHELP;
+  if(opts&&opts.save){savePdf();$("#pdfhelp").hidden=false;$("#pdfhelp").innerHTML=PRINTHELP;$("#pdfdlg").showModal();return}
   if(!(await sharePdf(true)))$("#pdfdlg").showModal();
  }catch(e){toast("PDF를 만들지 못했어요. 인터넷 연결을 확인해 주세요.")}
  finally{st.style.display="none";st.innerHTML="";pdfBusy=false}
 }
+const canShareFile=()=>{try{return !!(pdfFile&&navigator.canShare&&navigator.canShare({files:[pdfFile]}))}catch(e){return false}};
+const SHAREHELP=`<b>이 화면에서는 파일을 바로 공유할 수 없어요.</b><br>① <b>폰에 저장하기</b>를 누른 뒤, 카카오톡 대화방에서 <b>＋ → 파일</b>을 눌러 <b>다운로드</b> 폴더의 PDF를 보내세요.<br>② 또는 오른쪽 위 <b>⋮ → Chrome에서 열기</b>로 연 다음 다시 누르면 공유 창이 바로 떠요.`;
+const PRINTHELP=`<b>PDF를 저장했어요.</b><br>알림창이나 <b>내 파일 → 다운로드</b>에서 PDF를 열고, 오른쪽 위 <b>⋮ → 인쇄</b>를 누르세요.`;
 async function sharePdf(auto){
  if(!pdfFile)return false;
- if(navigator.canShare&&navigator.canShare({files:[pdfFile]})){
+ if(canShareFile()){
   try{await navigator.share({files:[pdfFile],title:pdfFile.name});if($("#pdfdlg").open)$("#pdfdlg").close();return true}
   catch(e){if(e&&e.name==="AbortError")return true;if(auto)return false}
  }
@@ -722,6 +748,7 @@ document.addEventListener("click",async e=>{
  else if(t.dataset.wpdf)printWork(t.dataset.wpdf,true);
  else if(t.id==="pdfshare")sharePdf(false);
  else if(t.id==="pdfsave")savePdf();
+ else if(t.id==="prpdf"){$("#prfail").close();if(pendingPrint)makePdf(pendingPrint.name,pendingPrint.src,{save:true})}
  else if(t.dataset.done){const id=t.dataset.done;stamps[id]=(stamps[id]||0)+1;saveState();render();t.closest("dialog").close();toast("도장 쾅! 오늘도 함께 그렸어요.")}
  else if(t.dataset.up){t.closest("dialog").close();openW(t.dataset.up)}
  else if(t.id==="addW")openW();
