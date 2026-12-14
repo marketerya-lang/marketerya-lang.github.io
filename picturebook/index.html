@@ -119,6 +119,31 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
 .share p{margin:0 0 10px}
 .btn.kakao{background:#fee500;color:#191919;width:100%;max-width:360px;font-size:17px}
 #shtext{width:100%;min-height:220px;font-size:15px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
+#psheet{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+ html,body{background:#fff!important}
+ body>*:not(#psheet){display:none!important}
+ #psheet{display:block;color:#000;font:10.5pt/1.45 "Gowun Dodum",sans-serif}
+ #psheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .ps-top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #000;padding-bottom:6px;margin-bottom:10px}
+ .ps-top h1{font:700 26pt/1 Gaegu,cursive;margin:0}
+ .ps-top small{font-size:9.5pt;color:#333}
+ .ps-meta{text-align:right;font-size:10pt;line-height:1.9}
+ .ps-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+ .ps-box{border:1.5px solid #000;border-radius:10px;padding:8px 12px;break-inside:avoid}
+ .ps-box h2{font:700 15pt/1.1 Gaegu,cursive;margin:0 0 4px}
+ .ps-box ul,.ps-box ol{margin:0;padding-inline-start:18px}
+ .ps-box li{margin:2px 0}
+ .ps-wide{grid-column:1/-1}
+ .ps-chk{list-style:none;padding:0!important}.ps-chk li::before{content:"□ ";font-size:11pt}
+ .ps-mat{font-size:9.5pt;margin:0 0 4px;color:#222}
+ .ps-say{background:#fff3b0;border-radius:8px;padding:4px 8px;margin:3px 0;font:700 12.5pt/1.25 Gaegu,cursive}
+ .ps-draw{height:92mm;border:1.5px dashed #000;border-radius:10px;position:relative}
+ .ps-draw span{position:absolute;top:6px;left:12px;font:700 15pt/1.1 Gaegu,cursive}
+ .ps-lines{height:22mm;background:repeating-linear-gradient(#fff 0 6.8mm,#999 6.8mm 7mm)}
+ .ps-foot{margin-top:8px;font-size:8.5pt;color:#555;text-align:center}
+}
 .link{border:0;background:none;color:var(--blue);text-decoration:underline;min-height:40px;padding:0 8px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -210,6 +235,7 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{flex:none}
  <div class="dhead" style="background:var(--blue)"><h2>공유할 내용</h2><button class="x" data-close aria-label="닫기">✕</button></div>
  <div class="dbody"><p class="note">아래 내용을 길게 눌러 복사한 뒤 카톡에 붙여 넣으세요.</p><textarea id="shtext" readonly aria-label="공유할 내용"></textarea></div>
 </dialog>
+<div id="psheet" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -497,7 +523,7 @@ function openBook(id){
  const d=$("#dlg");
  d.innerHTML=`<div class="dhead" style="background:${b.c}"><h2>${b.t}</h2><div>${b.a} · ${b.th}</div><button class="x" data-close aria-label="닫기">✕</button></div>
  <div class="dbody">
-  <div class="acts" style="margin-top:14px"><button class="btn" data-lib="${b.id}">도서관에서 찾기</button></div>
+  <div class="acts" style="margin-top:14px"><button class="btn" data-lib="${b.id}">도서관에서 찾기</button><button class="btn alt" data-print="${b.id}">A4로 인쇄하기</button></div>
   <div class="sec"><h3><i>1</i>읽기 전에 물어봐요</h3><ul class="q">${li(b.before)}</ul></div>
   <div class="sec"><h3><i>2</i>읽으면서 멈춰서 물어봐요</h3><ul class="q">${li(b.during)}</ul><p class="note">대답이 엉뚱해도 "그렇게 생각했구나" 하고 받아 주세요. 한 장면에서 오래 머물러도 괜찮아요.</p></div>
   <div class="sec"><h3><i>3</i>미술놀이</h3><div class="art"><h4>${b.art.n}</h4>
@@ -534,6 +560,24 @@ async function showList(el,promise){
  catch(e){el.innerHTML=`<p>${esc(e.message)}</p>`}
 }
 const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+
+/* ---------- 인쇄 (A4 한 장) ---------- */
+function printBook(id){
+ const b=BOOKS.find(x=>x.id===id);if(!b)return;
+ const li=a=>a.map(x=>`<li>${x}</li>`).join("");
+ $("#psheet").innerHTML=`<div class="ps-top"><div><h1>『${b.t}』 미술놀이</h1><small>${b.a} · ${b.th}</small></div><div class="ps-meta">날짜: ____________<br>이름: ____________</div></div>
+ <div class="ps-grid">
+  <div class="ps-box"><h2>① 읽기 전에 물어봐요</h2><ul class="ps-chk">${li(b.before)}</ul></div>
+  <div class="ps-box"><h2>② 읽으면서 물어봐요</h2><ul class="ps-chk">${li(b.during)}</ul></div>
+  <div class="ps-box ps-wide"><h2>③ 미술놀이: ${b.art.n} <small style="font:10pt 'Gowun Dodum'">(${b.art.time})</small></h2><p class="ps-mat"><b>준비물</b> ${b.art.mat.join(" · ")}</p><ol>${li(b.art.s)}</ol></div>
+  <div class="ps-box"><h2>④ 이렇게 말해 주세요</h2>${b.praise.map(p=>`<div class="ps-say">${p}</div>`).join("")}</div>
+  <div class="ps-box"><h2>그림 앞에서 지킬 약속</h2><ul><li>아이 그림에 손대지 않기</li><li>"이게 뭐야?" 대신 "이야기해 줄래?"</li><li>결과보다 고른 색과 들인 시간을 말하기</li><li>다른 아이와 비교하지 않기</li></ul></div>
+  <div class="ps-draw ps-wide"><span>⑤ 오늘의 그림 (여기에 그려도 돼요)</span></div>
+  <div class="ps-box ps-wide"><h2>⑥ 아이가 한 말 (그대로 받아 적어요)</h2><div class="ps-lines"></div></div>
+ </div>
+ <p class="ps-foot">그림책 미술놀이 · 질문과 활동은 앱에서 만든 예시예요. 책은 꼭 실제 그림책으로 함께 읽어 주세요.</p>`;
+ setTimeout(()=>{try{window.print()}catch(e){toast("이 화면에서는 인쇄할 수 없어요.")}},50);
+}
 
 /* ---------- 공유 ---------- */
 const APPURL=location.origin+location.pathname;
@@ -596,6 +640,7 @@ document.addEventListener("click",async e=>{
  else if(t.id==="like"){const b=BOOKS.find(x=>x.id===$("#likeSel").value);
   showList($("#likeList"),findBook(b.t,b.a).then(f=>{if(!f.isbns.length)throw new Error("이 책 정보를 찾지 못했어요.");return api("reco",{isbn13:f.isbns[0],type:"reader"})}).then(r=>arr(r.docs).map(d=>d.book||d.doc||d).slice(0,12)))}
  else if(t.dataset.share)shareBook(t.dataset.share);
+ else if(t.dataset.print)printBook(t.dataset.print);
  else if(t.dataset.done){const id=t.dataset.done;stamps[id]=(stamps[id]||0)+1;saveState();render();t.closest("dialog").close();toast("도장 쾅! 오늘도 함께 그렸어요.")}
  else if(t.dataset.up){t.closest("dialog").close();openW(t.dataset.up)}
  else if(t.id==="addW")openW();
