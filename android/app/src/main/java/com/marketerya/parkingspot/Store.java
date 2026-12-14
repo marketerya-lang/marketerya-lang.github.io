@@ -42,6 +42,12 @@ final class Store {
         return a;
     }
 
+    /** 현재 주차 위치 (화면에서 저장할 때마다 넘겨받음) */
+    static JSONObject spot(Context c) {
+        try { return new JSONObject(prefs(c).getString("spot", "{}")); } catch (Exception e) { return new JSONObject(); }
+    }
+    static void setSpot(Context c, String json) { prefs(c).edit().putString("spot", json).apply(); }
+
     static long lastAsk(Context c) { return prefs(c).getLong("last_ask", 0); }
     static void setLastAsk(Context c, long t) { prefs(c).edit().putLong("last_ask", t).apply(); }
 }

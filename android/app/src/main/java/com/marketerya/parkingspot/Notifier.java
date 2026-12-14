@@ -64,6 +64,40 @@ final class Notifier {
         post(c, b);
     }
 
+    /** 집을 나설 때: 지금 주차 위치를 알림으로 */
+    static void spot(Context c) {
+        channel(c);
+        org.json.JSONObject s = Store.spot(c);
+        String floor = s.optString("floor", "");
+        String title, text;
+        if (floor.isEmpty()) {
+            title = "기록된 주차 위치가 없어요";
+            text = "주차하면 층을 눌러 기록해 두세요";
+        } else {
+            String pillar = s.optString("pillar", "");
+            title = "내 차는 " + floor + (pillar.isEmpty() ? "" : " · " + pillar);
+            long t = s.optLong("t", 0);
+            String when = t > 0 ? new java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(new java.util.Date(t)) + " 주차" : "";
+            String memo = s.optString("memo", "");
+            text = s.optString("place", "") + (when.isEmpty() ? "" : " · " + when) + (memo.isEmpty() ? "" : " · " + memo);
+        }
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_park)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setContentIntent(openApp(c))
+            .setAutoCancel(true);
+        NotificationManagerCompat m = NotificationManagerCompat.from(c);
+        if (!m.areNotificationsEnabled()) return;
+        try { m.notify(SPOT_ID, b.build()); } catch (SecurityException ignored) {}
+    }
+    static final int SPOT_ID = 1002;
+
     /** 팝업(헤드업)으로 뜰 수 있는 설정인지 */
     static boolean popupOk(Context c) {
         if (Build.VERSION.SDK_INT < 26) return true;

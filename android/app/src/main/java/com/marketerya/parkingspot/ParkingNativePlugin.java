@@ -133,6 +133,19 @@ public class ParkingNativePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setSpot(PluginCall call) {
+        Store.setSpot(getContext(), call.getData().toString());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void testSpot(PluginCall call) {
+        final Context c = getContext().getApplicationContext();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Notifier.spot(c), 3000);
+        call.resolve();
+    }
+
+    @PluginMethod
     public void openNotifySettings(PluginCall call) {
         Intent i;
         if (Build.VERSION.SDK_INT >= 26) {
