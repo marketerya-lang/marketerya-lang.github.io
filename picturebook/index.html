@@ -318,6 +318,12 @@ const BOOKS=[
  art:{n:"기분 색깔 얼굴 판",mat:["도화지를 4칸으로 접기","크레파스"],time:"25분",
   s:["4칸에 기쁨, 화남, 슬픔, 신남 같은 기분을 하나씩 정해요.","칸마다 그 기분의 색을 아이가 골라 배경을 칠해요.","그 위에 기분 얼굴을 그려요. 거울을 보며 표정을 따라 해도 좋아요.","'이 기분일 땐 어떻게 하면 좋을까' 이야기해요."]},
  praise:["화난 기분을 이런 색으로 했구나. 왜 이 색이야?","표정을 정말 잘 관찰했네."]},
+{id:"mir",g:"ab",t:"거울 속으로",a:"앤서니 브라운",c:"#5b9bd5",m:"mirror",th:"거꾸로 된 이상한 세상 찾기",
+ before:["표지에서 거울 밖 토비와 거울 속 토비, 다른 점이 있을까?","거울 속으로 들어갈 수 있다면 어떤 세상이 있을 것 같아?"],
+ during:["거울에 비친 토비가 이상해! 뭐가 이상할까?","거꾸로 된 걸 찾아보자. 개와 사람, 고양이와 쥐는 원래 어때?","이젤 그림 안에 그림이 또 있어. 몇 개까지 보여?","집에 돌아온 토비는 왜 빙그레 웃었을까?"],
+ art:{n:"내가 만든 거꾸로 세상 (은박지 거울 액자)",mat:["도화지","크레파스나 색연필","은박지(쿠킹 호일)","풀","가위"],time:"40분",
+  s:["'원래는 이런데 거꾸로 되면?' 놀이를 해요. 엄마가 먼저 '개가 사람을 산책시켜!'처럼 하나 말해 줘요.","아이가 고른 거꾸로 장면 하나를 도화지 가운데에 크게 그려요.","은박지를 길게 접어 그림 둘레에 붙여 반짝이는 거울 액자를 만들어요.","'거울 속에선 또 무슨 일이 생길까?' 이야기를 듣고 적어 줘요."]},
+ praise:["물고기가 하늘을 날다니, 엄마는 생각도 못 했어. 어떻게 떠올렸어?","이상해서 더 재밌다. 틀린 게 아니라 네가 새로 만든 세상이야."]},
 {id:"dot",g:"cf",t:"점",a:"피터 레이놀즈",c:"#14a3a8",m:"dot",th:"'못 그리겠어'를 '해 볼래'로",
  before:["그림 그리기가 어렵다고 느낀 적 있어?"],
  during:["선생님은 왜 점 하나를 액자에 걸어 줬을까?","주인공 마음이 어떻게 바뀌었어?"],
@@ -366,6 +372,7 @@ function motif(m){
  squig:`<path d="M15 50q25-35 45 0t45 0 40 10M20 95q20 30 50 0t60 5" fill="none" stroke="${w}" stroke-width="8" stroke-linecap="round"/>`,
  face:`<circle cx="75" cy="62" r="40" fill="#ffd23f"/><circle cx="61" cy="55" r="5" fill="#1b1f3a"/><circle cx="89" cy="55" r="5" fill="#1b1f3a"/><path d="M58 75q17 16 34 0" fill="none" stroke="#1b1f3a" stroke-width="5" stroke-linecap="round"/>`,
  dot:`<circle cx="75" cy="62" r="34" fill="#1b1f3a"/>`,
+ mirror:`<rect x="40" y="18" width="70" height="104" rx="3" fill="#e8eef5" stroke="#b8c2cc" stroke-width="7"/><path d="M48 58q8-10 18-4 8-8 16 0 10-2 10 8H48z" fill="#fff"/><path d="M58 122v-24q0-10 9-10h16q9 0 9 10v24z" fill="#c9852e"/><circle cx="75" cy="78" r="9" fill="#7a5c3e"/>`,
  wave:`<path d="M0 60q19-20 38 0t37 0 38 0 37 0M0 90q19-20 38 0t37 0 38 0 37 0" fill="none" stroke="${w}" stroke-width="7"/>`,
  circle:`<circle cx="50" cy="50" r="24" fill="#ffd23f"/><circle cx="95" cy="60" r="20" fill="#ff5a36"/><circle cx="70" cy="95" r="18" fill="#2340b8"/>`}[m]||"";
  return `<svg viewBox="0 0 150 200" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${s}</svg>`;
@@ -598,7 +605,7 @@ function printBook(id,pdf){
   <div class="ps-box ps-wide"><h2>③ 미술놀이: ${b.art.n} <small style="font:10pt 'Gowun Dodum'">(${b.art.time})</small></h2><p class="ps-mat"><b>준비물</b> ${b.art.mat.join(" · ")}</p><ol>${li(b.art.s)}</ol></div>
   <div class="ps-box"><h2>④ 이렇게 말해 주세요</h2>${b.praise.map(p=>`<div class="ps-say">${p}</div>`).join("")}</div>
   <div class="ps-box"><h2>그림 앞에서 지킬 약속</h2><ul><li>아이 그림에 손대지 않기</li><li>"이게 뭐야?" 대신 "이야기해 줄래?"</li><li>결과보다 고른 색과 들인 시간을 말하기</li><li>다른 아이와 비교하지 않기</li></ul></div>
-  <div class="ps-draw ps-wide"><span>⑤ 오늘의 그림 (여기에 그려도 돼요)</span></div>
+  <div class="ps-draw ps-wide"${b.before.length+b.during.length>4?' style="height:64mm"':""}><span>⑤ 오늘의 그림 (여기에 그려도 돼요)</span></div>
   <div class="ps-box ps-wide"><h2>⑥ 아이가 한 말 (그대로 받아 적어요)</h2><div class="ps-lines"><i></i><i></i><i></i></div></div>
  </div>
  <p class="ps-foot">그림책 미술놀이 · 질문과 활동은 앱에서 만든 예시예요. 책은 꼭 실제 그림책으로 함께 읽어 주세요.</p>`;
