@@ -20,8 +20,8 @@ final class Notifier {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             nm.deleteNotificationChannel("park"); // 예전 버전 채널 정리
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "주차 층 묻기", NotificationManager.IMPORTANCE_HIGH);
-            ch.setDescription("차에서 내릴 때 화면 위에 팝업으로 주차한 층을 물어봐요");
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "주차 알림", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("주차한 층 묻기, 주차 위치 알림, 무료 주차 시간 알림");
             ch.enableVibration(true);
             ch.setVibrationPattern(new long[] { 0, 250, 120, 250 });
             ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
@@ -97,6 +97,29 @@ final class Notifier {
         try { m.notify(SPOT_ID, b.build()); } catch (SecurityException ignored) {}
     }
     static final int SPOT_ID = 1002;
+    static final int TIMER_ID = 1003;
+
+    /** 무료 주차 시간이 끝나기 전 알림 */
+    @SuppressLint("MissingPermission")
+    static void timer(Context c) {
+        channel(c);
+        android.content.SharedPreferences p = Store.prefs(c);
+        String text = p.getString("timer_text", "");
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_park)
+            .setContentTitle(p.getString("timer_title", "무료 주차가 곧 끝나요"))
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setContentIntent(openApp(c))
+            .setAutoCancel(true);
+        NotificationManagerCompat m = NotificationManagerCompat.from(c);
+        if (!m.areNotificationsEnabled()) return;
+        try { m.notify(TIMER_ID, b.build()); } catch (SecurityException ignored) {}
+    }
 
     /** 팝업(헤드업)으로 뜰 수 있는 설정인지 */
     static boolean popupOk(Context c) {

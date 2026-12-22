@@ -72,6 +72,10 @@ public class SpotWidget extends AppWidgetProvider {
             long t = s.optLong("t", 0);
             String when = t > 0 ? new java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(new java.util.Date(t)) + " 주차" : "";
             String sub = pillar.isEmpty() ? when : place + (when.isEmpty() ? "" : " · " + when);
+            long until = s.optLong("until", 0);
+            if (until > System.currentTimeMillis()) {
+                sub = (pillar.isEmpty() ? "" : place + " · ") + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.KOREA).format(new java.util.Date(until)) + "까지 무료";
+            }
             v.setTextViewText(R.id.w_sub, sub);
         }
         JSONArray fs = Store.floors(c);

@@ -166,6 +166,23 @@ public class ParkingNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** 무료 주차 시간 알림 맞추기. at(알림 시각)이 0이면 취소 */
+    @PluginMethod
+    public void setTimer(PluginCall call) {
+        Context c = getContext();
+        long at = 0, end = 0;
+        try { at = call.getData().optLong("at", 0); end = call.getData().optLong("end", 0); } catch (Exception ignored) {}
+        Store.prefs(c).edit()
+            .putLong("timer_at", at)
+            .putLong("timer_end", end)
+            .putString("timer_title", call.getString("title", "무료 주차가 곧 끝나요"))
+            .putString("timer_text", call.getString("text", ""))
+            .apply();
+        if (at <= 0) NotificationManagerCompat.from(c).cancel(Notifier.TIMER_ID);
+        TimerReceiver.schedule(c);
+        call.resolve();
+    }
+
     /** 주차 위치를 글로 보내기 (카톡, 문자 등) */
     @PluginMethod
     public void share(PluginCall call) {
