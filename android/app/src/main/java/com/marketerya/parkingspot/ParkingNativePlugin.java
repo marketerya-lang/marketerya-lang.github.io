@@ -63,6 +63,7 @@ public class ParkingNativePlugin extends Plugin {
         r.put("bluetooth", btOk());
         r.put("notifications", notifOk());
         r.put("popup", Notifier.popupOk(c));
+        try { r.put("version", c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName); } catch (Exception ignored) {}
         return r;
     }
 
@@ -71,9 +72,11 @@ public class ParkingNativePlugin extends Plugin {
 
     @PluginMethod
     public void requestPermissions(PluginCall call) {
+        // only: "bluetooth" 또는 "notifications" 를 주면 그 권한만 물어봄 (첫 실행 화면에서 하나씩 묻기 위해)
+        String only = call.getString("only", "");
         List<String> need = new ArrayList<>();
-        if (!btOk()) need.add("bluetooth");
-        if (Build.VERSION.SDK_INT >= 33 && !notifOk()) need.add("notifications");
+        if (!btOk() && !"notifications".equals(only)) need.add("bluetooth");
+        if (Build.VERSION.SDK_INT >= 33 && !notifOk() && !"bluetooth".equals(only)) need.add("notifications");
         if (need.isEmpty()) { call.resolve(status()); return; }
         requestPermissionForAliases(need.toArray(new String[0]), call, "permsDone");
     }
@@ -113,6 +116,9 @@ public class ParkingNativePlugin extends Plugin {
     public void setFloors(PluginCall call) {
         JSArray f = call.getArray("floors", new JSArray());
         Store.setFloors(getContext(), f);
+        String name = call.getString("name", "");
+        if (name != null && !name.isEmpty()) Store.setHomeName(getContext(), name);
+        SpotWidget.refresh(getContext());
         call.resolve();
     }
 
@@ -135,6 +141,7 @@ public class ParkingNativePlugin extends Plugin {
     @PluginMethod
     public void setSpot(PluginCall call) {
         Store.setSpot(getContext(), call.getData().toString());
+        SpotWidget.refresh(getContext());
         call.resolve();
     }
 
@@ -156,6 +163,30 @@ public class ParkingNativePlugin extends Plugin {
             i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
         }
         getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        call.resolve();
+    }
+
+    /** 주차 위치를 글로 보내기 (카톡, 문자 등) */
+    @PluginMethod
+    public void share(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
+        try {
+            getContext().startActivity(Intent.createChooser(i, "주차 위치 보내기").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) { call.reject("보낼 수 있는 앱이 없어요"); }
+    }
+
+    /** Play 스토어의 이 앱 화면 열기 (별점 남기기) */
+    @PluginMethod
+    public void openStore(PluginCall call) {
+        String pkg = getContext().getPackageName();
+        try {
+            getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            try {
+                getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored) {}
+        }
         call.resolve();
     }
 

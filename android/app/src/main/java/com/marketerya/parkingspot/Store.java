@@ -24,6 +24,10 @@ final class Store {
     }
     static void setFloors(Context c, JSONArray floors) { prefs(c).edit().putString("floors", floors.toString()).apply(); }
 
+    /** 집 주차장 이름 (알림이나 위젯에서 저장할 때 장소 이름으로 씀) */
+    static String homeName(Context c) { return prefs(c).getString("home_name", "우리 아파트"); }
+    static void setHomeName(Context c, String name) { prefs(c).edit().putString("home_name", name).apply(); }
+
     static synchronized void addPending(Context c, String floor, long t) {
         try {
             JSONArray a = new JSONArray(prefs(c).getString("pending", "[]"));

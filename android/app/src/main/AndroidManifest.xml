@@ -55,6 +55,12 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".FloorReceiver" android:exported="false" />
+        <receiver android:name=".SpotWidget" android:label="내 차 위치" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_spot_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

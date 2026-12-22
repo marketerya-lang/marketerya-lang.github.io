@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>내 주차 위치</title>
-<meta name="claude:search" content="주차한 층과 기둥 번호를 한 번에 기록하는 모바일 웹앱입니다. 아파트 B1/B2 버튼을 누르면 바로 저장되고, 다른 건물은 이름과 층, 기둥 번호, 메모, 사진을 남길 수 있습니다. 주차장 기둥 표지판처럼 보이는 큰 카드에 현재 위치가 표시되며 기록 내역도 볼 수 있습니다. Parking spot saver, where did I park app.">
-<meta name="theme-color" content="#1b1d20">
+<title>내 차 어디?</title>
+<meta name="description" content="주차한 층과 기둥 번호를 버튼 한 번으로 기록하는 주차 위치 앱">
+<meta name="theme-color" content="#15171a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="주차위치">
@@ -13,256 +13,379 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--ink:light-dark(#16181b,#eef0f2);--soft:light-dark(#5b6068,#a3a8b0);--line:light-dark(#e2e3e6,#2a2d31);--card:light-dark(#f4f4f2,#1c1e21);--asph:#1b1d20;--yel:#ffd21f}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 주차장 안내 표지판: 아스팔트 바탕, 층마다 한 가지 색, 숫자는 좁고 굵은 표지판 글꼴 */
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-700.woff2) format("woff2")}
+:root{color-scheme:light;
+ --bg:#f3f3ef;--surf:#ffffff;--ink:#15171a;--soft:#5f646c;--line:#e2e2dc;--fill:#ecece7;
+ --asph:#15171a;--asph2:#22252a;--yel:#ffd21f;--sign:#f8f7f3;--dark:#15171a;
+ --num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif;
+ --txt:"Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+ --nb:0px;--nb:env(safe-area-inset-bottom,0px);--ad:calc(64px + var(--nb))}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0f11;--surf:#1a1c20;--ink:#eef0f2;--soft:#9ba1a9;--line:#2a2d32;--fill:#24272c}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0f11;--surf:#1a1c20;--ink:#eef0f2;--soft:#9ba1a9;--line:#2a2d32;--fill:#24272c}
+html.native{--nb:18px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{padding-bottom:var(--ad,0px);background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-.band{padding-block:clamp(20px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:720px;margin:0 auto}
+body{padding-bottom:var(--ad);background:var(--bg);color:var(--ink);font:16px/1.55 var(--txt);overflow-x:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+body.cover{--ad:0px}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card)}
-button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #2b7de9;outline-offset:2px}
-input[type=text]{width:100%;min-height:48px;font-size:16px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
-h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
-h2{font-size:24px;margin-bottom:14px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--fill);font-weight:700;transition:transform .12s,filter .12s}
+button:active{transform:scale(.97);filter:brightness(.96)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid #2b7de9;outline-offset:2px}
+input[type=text]{width:100%;min-height:52px;font-size:16px;padding:0 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surf)}
+input[type=text]::placeholder{color:var(--soft);opacity:.8}
+h1,h2,h3,p{margin:0}
+h2{font-size:20px;font-weight:900;letter-spacing:-.3px;line-height:1.25;text-wrap:balance}
 .small{font-size:13px;color:var(--soft)}
+.pri{background:var(--yel);color:#15171a}
+.dk{background:var(--ink);color:var(--bg)}
+.ghost{background:none;color:var(--soft);font-weight:500;min-height:44px}
+svg{flex:none}
+[hidden]{display:none!important}
 
-/* 상단 아스팔트 밴드 */
-#top{background:var(--asph);color:#f2f2f0;padding-top:max(20px,env(safe-area-inset-top,0px))}
-#top header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-#top h1{font-size:clamp(30px,7vw,44px)}
-#top h1 b{color:var(--yel);font-weight:400}
-#clock{font-size:14px;color:#a9adb3}
-.lane{background:repeating-linear-gradient(90deg,#f2f2f0 0 34px,transparent 34px 64px);height:4px;opacity:.35;margin-top:22px;border-radius:2px}
+/* 위쪽 아스팔트 */
+#top{background:var(--asph);color:#f2f2ef;padding:max(14px,env(safe-area-inset-top,0px)) 0 26px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+#top::after{content:"";position:absolute;left:0;right:0;bottom:10px;height:3px;background:repeating-linear-gradient(90deg,#f2f2ef 0 26px,transparent 26px 52px);opacity:.14}
+#top header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.brand b{color:var(--yel)}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--asph2);color:#f2f2ef}
 
-/* 기둥 표지판 */
-#sign{display:grid;grid-template-columns:minmax(0,1fr);border-radius:18px;overflow:hidden;background:#f6f5f0;color:#141518;box-shadow:0 14px 0 -6px #0b0c0d,0 18px 40px #0008}
-#sign .lv{padding:18px 20px 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#sign .fl{font-family:"Black Han Sans",sans-serif;font-size:clamp(96px,30vw,168px);line-height:.86;letter-spacing:-2px}
-#sign .pl{font-family:"Black Han Sans",sans-serif;font-size:clamp(38px,11vw,64px);line-height:1;padding:8px 14px;border-radius:12px;background:#141518;color:#f6f5f0}
-#sign .meta{padding:6px 20px 14px;font-size:16px;color:#3c4046}
-#sign .meta strong{color:#141518}
-#sign .st{display:inline-block;font-weight:700;font-size:14px;background:#141518;color:var(--yel);border-radius:999px;padding:2px 10px;margin-right:8px;vertical-align:1px}
-#sign .meta .memo{display:block;margin-top:2px}
-#sign img{display:block;width:100%;max-height:240px;object-fit:cover}
-#sign .haz{height:22px;background:repeating-linear-gradient(-45deg,var(--yel) 0 16px,#141518 16px 32px)}
-#sign.empty .fl{font-size:clamp(56px,15vw,88px);color:#9a9ca0}
-.acts{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
-.acts button{flex:1 1 140px;font-weight:700;background:#2b2e33;color:#f2f2f0}
-.acts button.go{background:var(--yel);color:#141518}
+/* 표지판 카드 */
+.sg{border-radius:22px;overflow:hidden;background:var(--sign);color:#15171a;box-shadow:0 1px 0 #ffffff1f inset,0 18px 40px -12px #000c;transform-origin:50% 0}
+.sg.in{animation:drop .42s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drop{from{transform:translateY(-14px) rotateX(24deg);opacity:.3}}
+.sg-c{background:var(--c);background-image:linear-gradient(160deg,#ffffff38,#ffffff00 46%);padding:14px 18px 10px}
+.sg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.sg-top .k{opacity:.72}
+.st{display:inline-flex;align-items:center;gap:5px;background:#15171a;color:var(--yel);border-radius:999px;padding:3px 10px 3px 8px;font-size:12px}
+.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.sg-main{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
+.fl{font-family:var(--num);font-weight:700;font-size:clamp(104px,34vw,168px);line-height:.84;letter-spacing:-1px;overflow-wrap:anywhere}
+.fl.long{font-size:clamp(44px,13vw,72px);line-height:1.05;font-weight:900;padding:14px 0 10px}
+.pl{display:flex;flex-direction:column;align-items:flex-start;background:#15171a;color:#f8f7f3;border-radius:14px;padding:6px 14px 8px;margin-bottom:8px;max-width:100%}
+.pl small{font-size:11px;font-weight:700;opacity:.6;letter-spacing:.5px}
+.pl b{font-family:var(--num);font-weight:700;font-size:clamp(34px,10vw,52px);line-height:.95;overflow-wrap:anywhere}
+.sg img{display:block;width:100%;max-height:220px;object-fit:cover}
+.sg-meta{padding:12px 18px 14px;display:flex;flex-direction:column;gap:1px}
+.sg-meta strong{font-size:17px}
+.sg-meta span{font-size:14px;color:#474b52}
+.sg-meta .ag{color:#15171a;font-weight:700}
+.haz{height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,#15171a 10px 20px)}
+.sg0{border:2px dashed #ffffff3d;border-radius:22px;padding:30px 20px;text-align:center;color:#c8cbd0}
+.sg0 i{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 12px;border-radius:18px;background:var(--yel);color:#15171a;font:700 44px/1 var(--num);font-style:normal}
+.sg0 b{display:block;color:#f2f2ef;font-size:18px}
+.acts{display:flex;gap:10px;margin-top:16px}
+.acts button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.acts .sh{flex:none;background:var(--asph2);color:#f2f2ef}
 
-/* 기록 영역 */
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:0 16px;font-weight:500}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#newPlace{margin-bottom:16px}
-.floors{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
-.floors.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.floors button{min-height:84px;font-family:"Black Han Sans",sans-serif;font-size:34px;color:#141518;border-radius:16px;position:relative;box-shadow:inset 0 -6px 0 #0002}
-.floors.two button{min-height:128px;font-size:58px}
-.floors button.on::after{content:"";position:absolute;inset:-4px;border:3px solid var(--ink);border-radius:19px}
+/* 본문 */
+.sec{padding:26px 0 0}
+.sec > h2{margin-bottom:12px}
+.card{background:var(--surf);border-radius:20px;padding:16px;box-shadow:0 1px 2px #0000000a}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{min-height:40px;border:1.5px solid var(--line);background:var(--surf);border-radius:999px;padding:0 15px;font-weight:500;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+#newPlace{margin-bottom:12px}
+.floors{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.floors.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.floors.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.floors button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;padding:8px 4px;border-radius:20px;color:#15171a;background:var(--c);background-image:linear-gradient(160deg,#ffffff40,#ffffff00 50%);box-shadow:inset 0 -5px 0 #0000001c,0 2px 6px #0000001a}
+.floors button b{font-family:var(--num);font-weight:700;font-size:44px;line-height:.9;overflow-wrap:anywhere}
+.floors button small{font-size:12px;font-weight:700;opacity:.7}
+.floors.n2 button{min-height:132px}.floors.n2 button b{font-size:76px}.floors.n2 button small{font-size:14px}
+.floors.n3 button{min-height:112px}.floors.n3 button b{font-size:58px}
+.floors button.on small{opacity:1;background:#15171a;color:var(--yel);border-radius:999px;padding:1px 9px}
 .custom{display:flex;gap:8px;margin-top:10px}
-.custom button{flex:none;font-weight:700}
-.custom[hidden],[hidden]{display:none!important}
-#detail{margin-top:24px;padding:18px;border-radius:16px;background:var(--card)}
-#detail[hidden]{display:none}
-/* 하단 홍보 배너 (사이언스러너 유튜브) */
-:root{--nb:env(safe-area-inset-bottom,0px);--ad:calc(68px + var(--nb,0px))}
-#hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:10px;height:var(--ad);padding:0 max(12px,env(safe-area-inset-right,0px)) var(--nb,0px) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,#ffd21f 0,#ffd21f 48%,#ffd21f00 78%),url(banner-scene.jpg) right center/auto 100% no-repeat #fff;color:#141518;text-decoration:none;border-top:2px solid #141518}
-#hb img{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid #141518;background:#ffd21f}
-#hb span{flex:1;line-height:1.2}
-#hb b{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:21px}
-#hb small{font-size:13px;font-weight:700}
-#hb i{flex:none;font-style:normal;font-weight:700;font-size:14px;background:#ff2a2a;color:#fff;border-radius:999px;padding:8px 14px;box-shadow:0 2px 0 #141518}
-html.native{--nb:18px}
-body:has(#tut.open),body:has(#pop.open){--ad:0px}
-body:has(#tut.open) #hb,body:has(#pop.open) #hb{display:none}
-#detail label.f{display:block;font-weight:700;margin:12px 0 6px}
-#detail label.f:first-of-type{margin-top:0}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.row > *{flex:1 1 140px}
-.photo{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;border:1.5px dashed var(--soft);font-weight:700;cursor:pointer}
+.custom button{flex:none}
+#detail{margin-top:14px;display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--ink)}
+#detail label.f{font-weight:700;font-size:14px;margin-top:6px}
+#detail label.f:first-child{margin-top:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row > *{flex:1 1 130px}
+.photo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1.5px dashed var(--soft);font-weight:700;cursor:pointer}
 .photo input{position:absolute;opacity:0;width:1px;height:1px}
-.done{background:var(--ink);color:var(--bg);font-weight:700}
+#rev{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+#rev b{font-size:17px}
 
-/* 기록 */
-#hist{list-style:none;margin:0;padding:0}
-#hist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-#hist .b{font-family:"Black Han Sans",sans-serif;font-size:26px;text-align:center;border-radius:10px;padding:8px 0;color:#141518}
+#hist{list-style:none;margin:0;padding:4px 16px}
+#hist li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#hist li:last-child{border-bottom:0}
+#hist .b{font:700 24px/1 var(--num);text-align:center;border-radius:12px;padding:10px 2px;color:#15171a;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #hist .t{line-height:1.35}
-#hist .t strong{display:block}
-#hist button{background:none;color:var(--soft);padding:0 10px}
-details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
-summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
-.pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
-#toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(var(--ad,0px) + max(24px,env(safe-area-inset-bottom,0px)));transform:translate(-50%,120px);background:var(--yel);color:#141518;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0005;transition:transform .25s;z-index:9}
+#hist .t strong{display:block;font-size:15px}
+#hist button{background:none;color:var(--soft);padding:0;width:40px;min-height:40px;font-weight:400;font-size:20px}
+#noHist{padding:18px 0;text-align:center}
+.foot{padding:22px 0 26px;text-align:center}
+
+/* 아래 배너 (사이언스러너 유튜브) */
+#hb{position:fixed;left:0;right:0;bottom:0;z-index:13;display:flex;align-items:center;gap:10px;height:var(--ad);padding:0 max(12px,env(safe-area-inset-right,0px)) var(--nb) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(90deg,#ffd21f 0,#ffd21f 48%,#ffd21f00 78%),url(banner-scene.jpg) right center/auto 100% no-repeat #fff;color:#15171a;text-decoration:none;box-shadow:0 -1px 0 #0000002e}
+#hb img{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #15171a;background:#ffd21f}
+#hb span{flex:1;line-height:1.2}
+#hb b{display:block;font-weight:900;font-size:17px;letter-spacing:-.3px}
+#hb small{font-size:12px;font-weight:700}
+#hb i{flex:none;font-style:normal;font-weight:700;font-size:13px;background:#e62117;color:#fff;border-radius:999px;padding:7px 13px}
+body.cover #hb{display:none}
+
+#toast{white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;position:fixed;left:50%;bottom:calc(var(--ad) + 20px);transform:translate(-50%,140px);background:#15171a;color:#fff;font-weight:700;font-size:15px;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0006;transition:transform .25s;z-index:20;border:1px solid #ffffff24}
 #toast.show{transform:translate(-50%,0)}
-#pop{position:fixed;inset:0 0 var(--ad,0px);z-index:11;background:var(--asph);color:#f2f2f0;display:none;flex-direction:column;justify-content:safe center;gap:18px;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow-y:auto}
-#pop.open{display:flex}
-#pop .q{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0}
-#pop .big{border-radius:20px;color:#141518;padding:18px 20px 16px;text-align:center}
-#pop .big .fl{display:block;font-family:"Black Han Sans",sans-serif;font-size:clamp(120px,42vw,220px);line-height:.9}
-#pop .big .pl{display:inline-block;margin-top:8px;font-family:"Black Han Sans",sans-serif;font-size:clamp(40px,13vw,72px);line-height:1;padding:8px 16px;border-radius:14px;background:#141518;color:#f6f5f0}
-#pop .sub{font-size:18px;color:#c9ccd1;margin:0}
-#pop img{width:100%;max-height:28vh;object-fit:cover;border-radius:14px}
-#popOk{min-height:64px;font-size:22px;font-weight:700;background:var(--yel);color:#141518;border-radius:16px}
-#pop .new{font-size:15px;color:#a9adb3;margin:6px 0 0}
-#popFloors{display:flex;gap:10px}
-#popFloors button{flex:1;min-height:56px;font-family:"Black Han Sans",sans-serif;font-size:26px;color:#141518}
-#tut{position:fixed;inset:0 0 var(--ad,0px);z-index:12;background:var(--bg);color:var(--ink);display:none;flex-direction:column;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
-#tut.open{display:flex}
-#tut .in{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px;flex:1}
-#tut .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* 화면을 덮는 창: 위치 팝업, 설정, 첫 실행, 가이드 */
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;display:none;flex-direction:column;overflow-y:auto;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,calc(var(--nb) + 12px)) max(18px,env(safe-area-inset-left,0px))}
+.ov.open{display:flex}
+.ov > .in{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;flex:1}
+.ov .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.dkov{background:var(--asph);color:#f2f2ef}
+.dkov .ghost{color:#b4b8be}
+
+#pop{z-index:11}
+#pop .in{justify-content:center;gap:16px}
+#pop .q{font-size:clamp(24px,7vw,32px);font-weight:900;letter-spacing:-.5px;line-height:1.2}
+#pop .fl{font-size:clamp(150px,50vw,240px)}
+#pop .fl.long{font-size:clamp(56px,17vw,96px)}
+#pop .sg-c{padding-bottom:14px}
+#popOk{min-height:62px;font-size:20px;border-radius:18px}
+#pop .new{font-size:14px;color:#a9adb3;margin-top:4px}
+#popFloors{display:flex;gap:8px}
+#popFloors button{flex:1;min-height:54px;font:700 28px/1 var(--num);color:#15171a;background:var(--c);padding:0 4px}
+
+#onb{z-index:14}
+#onb .dots{display:flex;gap:6px}
+#onb .dots i{width:22px;height:5px;border-radius:3px;background:#ffffff2e}
+#onb .dots i.on{background:var(--yel)}
+#onb h2{font-size:clamp(26px,7.4vw,34px);line-height:1.2;margin-top:6px}
+#onb h2 b{color:var(--yel)}
+#onb .lead{font-size:16px;color:#c3c6cb}
+#onb label.f{font-weight:700;font-size:14px;color:#c3c6cb;margin-bottom:-6px}
+#onb input[type=text]{background:var(--asph2);border-color:#3a3e45;color:#fff}
+#onbFloors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#onbFloors button{min-height:58px;padding:0;font:700 28px/1 var(--num);background:var(--asph2);color:#8d9299;border:1.5px solid #3a3e45}
+#onbFloors button[aria-pressed=true]{background:var(--c);color:#15171a;border-color:transparent}
+#onb .foot2{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:10px}
+#onb .foot2 .pri{min-height:58px;font-size:18px;border-radius:18px}
+.noti{background:#f4f5f7;color:#15171a;border-radius:22px;padding:14px 16px;box-shadow:0 14px 30px -10px #000b}
+.noti .a{display:flex;align-items:center;gap:8px;font-size:12px;color:#555}
+.noti .a i{width:18px;height:18px;border-radius:50%;background:#15171a;color:var(--yel);font:700 12px/18px var(--num);text-align:center;font-style:normal}
+.noti b{display:block;margin-top:6px}
+.noti .bs{display:flex;gap:8px;margin-top:10px}
+.noti .bs span{flex:1;text-align:center;padding:7px 0;border-radius:12px;font:700 22px/1 var(--num);background:var(--c)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list button{width:100%;text-align:left;display:flex;align-items:center;gap:10px}
+#onb .list button{background:var(--asph2);color:#fff;min-height:54px}
+.okmsg{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--yel)}
+
+#set{z-index:10;background:var(--bg);color:var(--ink)}
+#set h2{font-size:24px}
+#set .card{display:flex;flex-direction:column;gap:10px}
+#set h3{font-size:16px;font-weight:900}
+.stat{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 11px;background:var(--fill)}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#9aa0a8}
+.pill.ok::before{background:#22a861}.pill.no::before{background:#e5484d}
+.pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+.pl-row input[type=text]{min-height:46px;padding:0 12px;font-size:15px}
+.pl-row button{min-height:46px;padding:0 12px;font-weight:500;color:var(--soft)}
+#set .row{margin-top:0}
+#set a{color:inherit}
+
+#dlg{position:fixed;top:0;right:0;bottom:0;left:0;background:#000a;display:none;align-items:center;justify-content:center;padding:18px;z-index:21}
+#dlg.open{display:flex}
+#dlg > div{background:var(--surf);border-radius:20px;padding:20px;max-width:360px;width:100%}
+#dlg p{margin:0 0 16px;font-weight:700}
+
+/* 따라 하는 가이드 */
+#tut{z-index:12;background:var(--bg);color:var(--ink)}
+#tut .in{gap:12px}
 #tut .hd span{font-weight:700;color:var(--soft)}
-#tutX{background:none;font-weight:700}
 #tutBar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 #tutBar i{display:block;height:100%;background:var(--yel);transition:width .2s}
-#tutT{font-family:"Black Han Sans",sans-serif;font-size:clamp(26px,7vw,34px);line-height:1.1;margin:0}
-#tutD{margin:0;font-size:17px}
-.phone{align-self:center;width:min(100%,300px);border-radius:32px;padding:10px;background:#141518;box-shadow:0 10px 30px #0004}
-.scr{border-radius:24px;background:#f7f7f9;color:#16181b;min-height:330px;overflow:hidden}
+#tutT{font-size:clamp(24px,6.6vw,30px)}
+#tutD{font-size:16px}
+.phone{align-self:center;width:min(100%,300px);border-radius:34px;padding:10px;background:#15171a;box-shadow:0 14px 34px -8px #0006}
+.scr{border-radius:25px;background:#f7f7f9;color:#16181b;min-height:330px;overflow:hidden}
 .scr .sb{display:flex;justify-content:space-between;font-size:12px;padding:8px 16px 0;color:#555}
-.scr h3{margin:0;padding:14px 18px 10px;font-size:22px;font-weight:700}
+.scr h3{padding:14px 18px 10px;font-size:22px;font-weight:700}
 .scr ul{list-style:none;margin:0 10px;padding:6px 0;background:#fff;border-radius:18px}
-.scr li button{width:100%;text-align:left;background:none;border-radius:12px;padding:0 14px;min-height:48px;font-size:16px;color:#16181b}
-.scr li button.hi{background:var(--yel);font-weight:700;box-shadow:0 0 0 3px #141518 inset;animation:pulse 1.4s infinite}
+.scr li button{width:100%;text-align:left;background:none;border-radius:12px;padding:0 14px;min-height:48px;font-size:16px;font-weight:400;color:#16181b}
+.scr li button.hi{background:var(--yel);font-weight:700;box-shadow:0 0 0 3px #15171a inset;animation:pulse 1.4s infinite}
 .scr li button.miss{animation:shake .3s}
 .scr .tip{margin:10px 18px 14px;font-size:14px;color:#444}
 .scr .tip b{color:#16181b}
-.scr .cp{display:block;margin-top:8px;min-height:40px;background:#16181b;color:#fff;font-weight:700;font-size:14px}
-@keyframes pulse{50%{box-shadow:0 0 0 3px #141518 inset,0 0 0 6px #ffd21f88}}
+.scr .cp{display:block;margin-top:8px;min-height:40px;background:#16181b;color:#fff;font-size:14px}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #15171a inset,0 0 0 6px #ffd21f88}}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 #tut .nav{display:flex;gap:10px;margin-top:auto}
-#tut .nav button{flex:1;font-weight:700;min-height:52px}
-#tutNext{background:var(--ink);color:var(--bg)}
-#tut .note{font-size:13px;color:var(--soft);margin:0;text-align:center}
-.guide{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:#2b2e33;color:#f2f2f0;font-size:14px;font-weight:700}
-@media(prefers-reduced-motion:reduce){.scr li button.hi,.scr li button.miss{animation:none}#tutBar i{transition:none}}
-#nat h2{margin-top:28px}
-#natList{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-#natList button{width:100%;text-align:left;font-weight:700}
-#natStat{font-weight:700;margin:0 0 4px}
-#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
-#dlg.open{display:flex}
-#dlg div{background:var(--bg);border-radius:16px;padding:20px;max-width:360px;width:100%}
-#dlg p{margin:0 0 16px;font-weight:700}
-@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#tut .nav button{flex:1;min-height:54px}
+#tut .note{font-size:13px;color:var(--soft);text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<section id="top" class="band">
+<section id="top">
  <div class="wrap">
-  <header><h1>내 차 <b>어디?</b></h1><span><span id="clock"></span> <button class="guide" id="guideBtn">설정 가이드</button></span></header>
-  <div id="sign" class="empty" aria-live="polite"></div>
+  <header><h1 class="brand">내 차 <b>어디?</b></h1><button class="ic" id="setBtn" aria-label="설정"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+  <div id="sign" aria-live="polite"></div>
   <div class="acts" id="acts"></div>
-  <div class="lane"></div>
  </div>
 </section>
 
-<section class="band" id="rec">
- <div class="wrap">
+<main class="wrap">
+ <div class="card" id="rev" hidden>
+  <b>쓸 만한가요?</b>
+  <span class="small">별점 하나가 이 앱을 계속 무료로 만드는 데 큰 힘이 돼요.</span>
+  <div class="row"><button class="ghost" id="revNo">다음에</button><button class="pri" id="revYes">별점 남기기</button></div>
+ </div>
+
+ <section class="sec" id="rec">
   <h2>주차 기록하기</h2>
   <div class="chips" id="places" role="group" aria-label="장소"></div>
   <div id="newPlace" hidden>
-   <input type="text" id="placeName" placeholder="건물 이름 (예: 시청 공영주차장)" autocomplete="off">
+   <input type="text" id="placeName" placeholder="건물 이름 (예: 시청 공영주차장)" autocomplete="off" aria-label="건물 이름">
   </div>
-  <p class="small" id="hint" style="margin:0 0 10px">층을 누르면 바로 저장돼요.</p>
   <div class="floors" id="floors"></div>
   <div class="custom" id="customBox" hidden>
-   <input type="text" id="customFloor" placeholder="직접 입력 (예: M2, 지하3층)" autocomplete="off">
-   <button id="customSave">저장</button>
+   <input type="text" id="customFloor" placeholder="다른 층 직접 입력 (예: M2)" autocomplete="off" aria-label="다른 층 직접 입력">
+   <button id="customSave" class="dk">저장</button>
   </div>
+  <p class="small" id="hint" style="margin-top:10px">층을 누르면 바로 저장돼요.</p>
 
-  <div id="detail" hidden>
+  <div class="card" id="detail" hidden>
    <label class="f" for="pillar">기둥 번호</label>
-   <input type="text" id="pillar" placeholder="예: C-14" autocomplete="off" inputmode="text">
+   <input type="text" id="pillar" placeholder="예: C-14" autocomplete="off">
    <label class="f" for="memo">메모</label>
    <input type="text" id="memo" placeholder="예: 엘리베이터 2호기 앞" autocomplete="off">
    <div class="row">
-    <label class="photo" id="photoLbl">사진 첨부<input type="file" id="photo" accept="image/*" capture="environment"></label>
-    <button class="done" id="doneBtn">완료</button>
+    <label class="photo" id="photoLbl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="photoTxt">사진 첨부</span><input type="file" id="photo" accept="image/*" capture="environment"></label>
+    <button class="dk" id="doneBtn">완료</button>
+   </div>
+  </div>
+ </section>
+
+ <section class="sec">
+  <h2>최근 기록</h2>
+  <div class="card" style="padding:0"><ul id="hist"></ul><p class="small" id="noHist">아직 지난 기록이 없어요.</p></div>
+ </section>
+ <p class="small foot" id="storeNote"></p>
+</main>
+
+<div class="ov dkov" id="pop" role="dialog" aria-modal="true" aria-labelledby="popQ">
+ <div class="in">
+  <p class="q" id="popQ">내 차는 여기 있어요</p>
+  <div id="popSign"></div>
+  <button id="popOk" class="pri">확인</button>
+  <p class="new">방금 새로 주차했다면 층을 누르세요</p>
+  <div id="popFloors"></div>
+ </div>
+</div>
+
+<div class="ov dkov" id="onb" role="dialog" aria-modal="true" aria-labelledby="onbT">
+ <div class="in">
+  <div class="hd"><div class="dots" id="onbDots"></div><button class="ghost" id="onbSkip">건너뛰기</button></div>
+  <h2 id="onbT"></h2>
+  <p class="lead" id="onbD"></p>
+  <div id="onbBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div class="foot2"><button class="pri" id="onbNext">다음</button><button class="ghost" id="onbLater" hidden>나중에 할게요</button></div>
+ </div>
+</div>
+
+<div class="ov" id="set" role="dialog" aria-modal="true" aria-labelledby="setT">
+ <div class="in">
+  <div class="hd"><h2 id="setT">설정</h2><button id="setX" class="ghost">닫기</button></div>
+
+  <div class="card">
+   <h3>장소와 층</h3>
+   <p class="small">층은 쉼표로 구분해요. 예: B1, B2, B3</p>
+   <div id="plList" style="display:grid;gap:8px"></div>
+  </div>
+
+  <div id="nat" hidden style="display:flex;flex-direction:column;gap:14px">
+   <div class="card">
+    <h3>차에서 내리면 층 묻기</h3>
+    <div class="stat" id="natStat"></div>
+    <p class="small">내 차 블루투스가 끊기면 알림이 와요. 알림의 층 버튼을 누르면 앱을 열지 않아도 저장돼요.</p>
+    <div class="row"><button class="dk" id="natPick">내 차 고르기</button><button id="natTest">알림 테스트</button></div>
+    <ul class="list" id="natList"></ul>
+    <div class="row"><button id="natPop" hidden>알림이 팝업으로 뜨게 설정하기</button><button id="natBatt" class="ghost">알림이 늦게 오면 앱 설정 열기</button></div>
+   </div>
+   <div class="card">
+    <h3>집을 나설 때 위치 알림</h3>
+    <p class="small">삼성 <b>모드 및 루틴</b>에서 <b>만약: Wi-Fi 네트워크 → 연결 해제 → 집 와이파이</b>, <b>그러면: 앱 열기 → 주차위치 알림</b>으로 만들어 두세요. 집 와이파이가 끊기면 주차 위치가 알림으로 떠요.</p>
+    <div class="row"><button id="natSpot">위치 알림 테스트</button></div>
+   </div>
+   <div class="card">
+    <h3>홈 화면 위젯</h3>
+    <p class="small">홈 화면 빈 곳을 길게 누르고 <b>위젯 → 주차위치</b>를 고르세요. 앱을 열지 않아도 주차 위치가 보이고, 위젯의 층 버튼으로 바로 저장할 수 있어요.</p>
    </div>
   </div>
 
-  <div id="nat" hidden>
-   <h2>차에서 내리면 자동으로 묻기</h2>
-   <p id="natStat"></p>
-   <p class="small" style="margin-top:0">내 차 블루투스가 끊기면 알림이 와요. 알림의 층 버튼을 누르면 앱을 열지 않아도 저장돼요.</p>
-   <div class="row"><button class="done" id="natPick">내 차 블루투스 선택</button><button id="natTest">알림 테스트</button></div>
-   <ul id="natList"></ul>
-   <h2>집을 나설 때 위치 알림</h2>
-   <p class="small" style="margin-top:0">삼성 루틴에서 <b>만약: Wi-Fi 네트워크 → 연결 해제 → 집 와이파이</b>, <b>그러면: 앱 열기 → 주차위치 알림</b>으로 만들어 두세요. 집 와이파이가 끊기면 주차 위치가 알림으로 떠요.</p>
-   <div class="row"><button id="natSpot" style="flex:0 1 auto">위치 알림 테스트</button></div>
-   <div class="row"><button id="natPop" hidden style="flex:0 1 auto">알림이 팝업으로 뜨게 설정하기</button><button id="natBatt" style="flex:0 1 auto">알림이 늦게 오면: 앱 설정 열기</button></div>
+  <div class="card" id="webGuide">
+   <h3>자동으로 열리게 하기</h3>
+   <p class="small">차에서 내릴 때와 집을 나설 때 이 앱이 저절로 열리게 할 수 있어요.</p>
+   <div class="row"><button class="dk" id="guideBtn">설정 가이드 보기</button></div>
   </div>
-  <details id="placeMgr">
-   <summary>장소와 층 관리</summary>
-   <p class="small" style="margin-top:0">층은 쉼표로 구분해요. 예: B1, B2, B3</p>
-   <div id="plList"></div>
-  </details>
- </div>
-</section>
 
-<section class="band" style="padding-top:0">
- <div class="wrap">
-  <h2>최근 기록</h2>
-  <ul id="hist"></ul>
-  <p class="small" id="noHist">아직 기록이 없어요.</p>
-  <div class="row"><button id="clearAll" style="flex:0 1 auto">기록 전체 삭제</button></div>
-  <p class="small" id="storeNote"></p>
-  <div class="row"><button id="guideBtn2" style="flex:0 1 auto">자동 실행 설정 가이드 다시 보기</button></div>
+  <div class="card">
+   <h3>기록</h3>
+   <p class="small" id="setNote">기록은 이 휴대폰에만 저장돼요.</p>
+   <div class="row"><button id="clearAll">지난 기록 모두 지우기</button></div>
+  </div>
+  <p class="small" style="text-align:center;padding:4px 0 10px"><a href="https://marketerya-lang.github.io/parking/privacy.html" target="_blank" rel="noopener">개인정보처리방침</a><span id="ver"></span></p>
  </div>
-</section>
-
-<div id="pop" role="dialog" aria-modal="true" aria-labelledby="popQ">
- <p class="q" id="popQ">내 차는 여기 있어요</p>
- <div class="big" id="popSign"></div>
- <p class="sub" id="popSub"></p>
- <button id="popOk">확인</button>
- <p class="new">방금 새로 주차했다면 층을 누르세요</p>
- <div id="popFloors"></div>
 </div>
-<div id="tut" role="dialog" aria-modal="true" aria-labelledby="tutT">
+
+<div class="ov" id="tut" role="dialog" aria-modal="true" aria-labelledby="tutT">
  <div class="in">
-  <div class="hd"><span id="tutN"></span><button id="tutX">닫기</button></div>
+  <div class="hd"><span id="tutN"></span><button id="tutX" class="ghost">닫기</button></div>
   <div id="tutBar"><i></i></div>
   <h2 id="tutT"></h2>
   <p id="tutD"></p>
   <div class="phone"><div class="scr" id="tutScr"></div></div>
   <p class="note">노란 칸을 직접 눌러 보세요. 휴대폰 버전에 따라 메뉴 이름이 조금 다를 수 있어요.</p>
-  <div class="nav"><button id="tutPrev">이전</button><button id="tutNext">다음</button></div>
+  <div class="nav"><button id="tutPrev">이전</button><button id="tutNext" class="dk">다음</button></div>
  </div>
 </div>
+
 <a id="hb" href="https://www.youtube.com/@sciencerunner" target="_blank" rel="noopener" aria-label="사이언스러너 유튜브 채널 보러 가기">
  <img src="banner-avatar.png" alt="">
  <span><b>사이언스러너</b><small>28살 vs 52살, 러닝을 과학으로</small></span>
  <i>보러 가기</i>
 </a>
 <div id="toast" role="status"></div>
-<div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button id="dlgYes" class="done">확인</button></div></div></div>
+<div id="dlg" role="dialog" aria-modal="true"><div><p id="dlgMsg"></p><div class="row"><button id="dlgNo">취소</button><button id="dlgYes" class="dk">확인</button></div></div></div>
 
 <script>
 {
 const KEY='parkspot.v1';
-const COLORS={B1:'#ffd21f',B2:'#1fa7e0',B3:'#ef5a5f',B4:'#36b873',B5:'#f59331',B6:'#a07cf7',B7:'#ff8fc1'};
+const COLORS={B1:'#ffd21f',B2:'#1fa7e0',B3:'#f0636a',B4:'#36b873',B5:'#f59331',B6:'#a488f5',B7:'#ff8fc1'};
 const UP=['#c9d2dc','#bfe3c9','#f3d7a6','#d8c8f3'];
-const colorOf=f=>{const k=String(f).toUpperCase().replace(/\s/g,'');if(COLORS[k])return COLORS[k];const m=k.match(/^(\d+)F$/);return m?UP[(m[1]-1)%UP.length]:'#d9dade'};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=f=>String(f).toUpperCase().replace(/\s/g,'');
+const colorOf=f=>{const k=norm(f);if(COLORS[k])return COLORS[k];const m=k.match(/^(\d+)F$/);return m?UP[(m[1]-1)%UP.length]:'#d9dade'};
+const flName=f=>{const k=norm(f);let m=k.match(/^B(\d+)$/);if(m)return'지하 '+m[1]+'층';m=k.match(/^(\d+)F$/);return m?'지상 '+m[1]+'층':''};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const PN=NATIVE?window.Capacitor.Plugins.ParkingNative:null;
+if(NATIVE)document.documentElement.classList.add('native');
 
-const DEF={places:[{id:'home',name:'우리 아파트',floors:['B1','B2']}],cur:null,hist:[]};
-let canStore=true;
-let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(DEF)}catch(e){canStore=false;S=structuredClone(DEF)}
-if(!S.places?.length)S.places=structuredClone(DEF.places);
+const DEF=()=>({places:[{id:'home',name:'우리 아파트',floors:['B1','B2']}],cur:null,hist:[]});
+let canStore=true,S;
+try{S=JSON.parse(localStorage.getItem(KEY))||DEF()}catch(e){canStore=false;S=DEF()}
+if(!S.places||!S.places.length)S.places=DEF().places;
+if(!S.places.some(p=>p.id==='home'))S.places.unshift(DEF().places[0]);
 if(!Array.isArray(S.hist))S.hist=[];
+// 처음 여는 사람만 첫 실행 설정을 보여줌 (이미 쓰던 사람은 건너뜀)
+const fresh=canStore&&!S.onb&&!S.cur&&!S.hist.length&&!S.tutDone;
+if(!fresh)S.onb=true;
+if(!S.t0)S.t0=Date.now();
+const home=()=>S.places.find(p=>p.id==='home');
 
 function save(){
- try{if(window.Capacitor?.isNativePlatform?.()){const c=S.cur;window.Capacitor.Plugins.ParkingNative.setSpot(c?{floor:c.floor,pillar:c.pillar,place:c.place,memo:c.memo,t:c.t}:{}).catch(()=>{})}}catch(e){}
+ if(NATIVE){const c=S.cur;try{PN.setSpot(c?{floor:c.floor,pillar:c.pillar,place:c.place,memo:c.memo,t:c.t}:{}).catch(()=>{})}catch(e){}}
  if(!canStore)return;
  try{localStorage.setItem(KEY,JSON.stringify(S))}
  catch(e){ // 저장 공간이 부족하면 오래된 기록의 사진부터 지움
@@ -271,7 +394,7 @@ function save(){
  }
 }
 
-let sel=S.places[0].id; // 선택된 장소 id 또는 'new'
+let sel='home'; // 선택된 장소 id 또는 'new'
 const OTHER_FLOORS=['B1','B2','B3','B4','B5','B6','1F','2F','3F','4F'];
 
 function ago(t){
@@ -282,18 +405,31 @@ function ago(t){
 }
 function when(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 
-function renderSign(){
+// 알림과 위젯에는 층 버튼이 3개까지만 들어가서, 층이 많으면 자주 쓴 층을 앞에 둠
+function homeFloors(){
+ const h=home(),fs=h?h.floors.slice():[];if(fs.length<=3)return fs;
+ const n={};[S.cur].concat(S.hist).forEach(x=>{if(x&&x.placeId==='home')n[x.floor]=(n[x.floor]||0)+1});
+ const top=fs.slice().sort((a,b)=>(n[b]||0)-(n[a]||0)).slice(0,3).sort((a,b)=>fs.indexOf(a)-fs.indexOf(b));
+ return top.concat(fs.filter(f=>top.indexOf(f)<0));
+}
+
+function signHTML(c){
+ const long=String(c.floor).length>3;
+ return `<div class="sg" style="--c:${colorOf(c.floor)}"><div class="sg-c"><div class="sg-top"><span class="k">${esc(flName(c.floor)||'주차 위치')}</span><span class="st">입차 완료</span></div>`+
+  `<div class="sg-main"><span class="fl${long?' long':''}">${esc(c.floor)}</span>${c.pillar?`<span class="pl"><small>기둥</small><b>${esc(c.pillar)}</b></span>`:''}</div></div>`+
+  (c.photo?`<img src="${esc(c.photo)}" alt="주차 위치 사진">`:'')+
+  `<div class="sg-meta"><strong>${esc(c.place)}</strong><span><span class="ag">${ago(c.t)}</span> · ${when(c.t)} 주차</span>${c.memo?`<span>${esc(c.memo)}</span>`:''}</div><div class="haz"></div></div>`;
+}
+const IC_SHARE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>';
+function renderSign(anim){
  const c=S.cur,sg=$('sign');
  if(!c){
-  sg.className='empty';
-  sg.innerHTML='<div class="lv"><span class="fl">—</span></div><div class="meta">지금 기록된 주차 위치가 없어요. 아래에서 층을 눌러 주세요.</div><div class="haz"></div>';
+  sg.innerHTML='<div class="sg0"><i>P</i><b>아직 기록된 위치가 없어요</b>아래에서 주차한 층을 눌러 주세요</div>';
   $('acts').innerHTML='';return;
  }
- sg.className='';
- sg.innerHTML=`<div class="lv" style="background:${colorOf(c.floor)}"><span class="fl">${esc(c.floor)}</span>${c.pillar?`<span class="pl">${esc(c.pillar)}</span>`:''}</div>`+
-  (c.photo?`<img src="${esc(c.photo)}" alt="주차 위치 사진">`:'')+
-  `<div class="meta"><span class="st">입차 완료</span><strong>${esc(c.place)}</strong> · ${when(c.t)} (${ago(c.t)})${c.memo?`<span class="memo">${esc(c.memo)}</span>`:''}</div><div class="haz"></div>`;
- $('acts').innerHTML=`<button class="go" id="editBtn">${c.pillar?'기둥 번호·메모 수정':'기둥 번호 추가'}</button>`;
+ sg.innerHTML=signHTML(c);
+ if(anim)sg.firstElementChild.classList.add('in');
+ $('acts').innerHTML=`<button class="pri" id="editBtn">${c.pillar?'기둥 번호·메모 수정':'기둥 번호 추가'}</button><button class="sh" id="shareBtn">${IC_SHARE}보내기</button>`;
 }
 
 function renderPlaces(){
@@ -302,30 +438,41 @@ function renderPlaces(){
  $('newPlace').hidden=sel!=='new';
 }
 
-function curFloors(){return sel==='new'?OTHER_FLOORS:(S.places.find(p=>p.id===sel)?.floors||[])}
+function curFloors(){const p=S.places.find(x=>x.id===sel);return sel==='new'||!p?OTHER_FLOORS:p.floors}
 function renderFloors(){
  const fs=curFloors(),f=$('floors');
- f.className='floors'+(fs.length===2?' two':'');
+ f.className='floors'+(fs.length===2?' n2':fs.length===3?' n3':'');
  const c=S.cur,place=sel==='new'?null:S.places.find(p=>p.id===sel);
- f.innerHTML=fs.map(x=>`<button data-f="${esc(x)}" style="background:${colorOf(x)}" class="${c&&place&&c.placeId===place.id&&c.floor===x?'on':''}">${esc(x)}</button>`).join('');
+ const on=x=>!!(c&&place&&c.placeId===place.id&&c.floor===x);
+ f.innerHTML=fs.map(x=>`<button data-f="${esc(x)}" style="--c:${colorOf(x)}" class="${on(x)?'on':''}"><b>${esc(x)}</b>${on(x)?'<small>주차 중</small>':flName(x)?`<small>${flName(x)}</small>`:''}</button>`).join('');
  $('customBox').hidden=sel!=='new'&&!(place&&place.id!=='home');
  $('hint').textContent=sel==='new'?'건물 이름을 적고 층을 누르면 저장돼요.':'층을 누르면 바로 저장돼요.';
 }
 
 function renderHist(){
- $('hist').innerHTML=S.hist.map(h=>`<li><span class="b" style="background:${colorOf(h.floor)}">${esc(h.floor)}</span><span class="t"><strong>${esc(h.place)}${h.pillar?' · '+esc(h.pillar):''}</strong><span class="small">${when(h.t)}${h.memo?' · '+esc(h.memo):''}</span></span><button data-del="${esc(h.id)}" aria-label="삭제">삭제</button></li>`).join('');
+ $('hist').innerHTML=S.hist.map(h=>`<li><span class="b" style="background:${colorOf(h.floor)}">${esc(h.floor)}</span><span class="t"><strong>${esc(h.place)}${h.pillar?' · '+esc(h.pillar):''}</strong><span class="small">${when(h.t)}${h.memo?' · '+esc(h.memo):''}</span></span><button data-del="${esc(h.id)}" aria-label="이 기록 삭제">×</button></li>`).join('');
  $('noHist').hidden=S.hist.length>0;
- $('clearAll').hidden=!S.hist.length;
+ $('clearAll').disabled=!S.hist.length;
 }
 
 function renderMgr(){
  $('plList').innerHTML=S.places.map(p=>`<div class="pl-row" data-id="${esc(p.id)}"><input type="text" class="pn" value="${esc(p.name)}" aria-label="장소 이름"><input type="text" class="pf" value="${esc(p.floors.join(', '))}" aria-label="층 목록"><button class="pd" ${p.id==='home'?'disabled':''}>삭제</button></div>`).join('');
 }
-function renderNote(){$('storeNote').textContent=canStore?'기록은 이 휴대폰에만 저장돼요.':'이 화면에서는 저장소를 쓸 수 없어 새로고침하면 기록이 사라져요. 홈 화면에 앱으로 설치해서 써 주세요.'}
-function renderAll(){renderSign();renderPlaces();renderFloors();renderHist();renderMgr();renderNote()}
+function renderNote(){const m=canStore?'기록은 이 휴대폰에만 저장돼요.':'이 화면에서는 저장소를 쓸 수 없어 새로고침하면 기록이 사라져요. 홈 화면에 앱으로 설치해서 써 주세요.';$('storeNote').textContent=m;$('setNote').textContent=m}
+function renderRev(){$('rev').hidden=!(NATIVE&&!S.rev&&(S.n||0)>=5&&Date.now()-S.t0>3*864e5)}
+function renderAll(anim){renderSign(anim);renderPlaces();renderFloors();renderHist();renderMgr();renderNote();renderRev()}
 
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),1800)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2000)}
 function ask(msg,yes){$('dlgMsg').textContent=msg;$('dlg').classList.add('open');$('dlgYes').onclick=()=>{$('dlg').classList.remove('open');yes()};$('dlgNo').onclick=()=>$('dlg').classList.remove('open')}
+
+// 화면을 덮는 창 열고 닫기 (설정과 가이드는 뒤로 가기 버튼으로도 닫힘)
+const OVS=['onb','tut','pop','set'];let skipPop=0;
+function cover(){document.body.classList.toggle('cover',OVS.some(id=>$(id).classList.contains('open')))}
+function ovOpen(id){if($(id).classList.contains('open'))return;$(id).classList.add('open');$(id).scrollTop=0;cover();if(id==='set'||id==='tut'){try{history.pushState({ov:id},'')}catch(e){}}}
+function ovClose(id,fromBack){if(!$(id).classList.contains('open'))return;$(id).classList.remove('open');cover();if(!fromBack&&history.state&&history.state.ov===id){skipPop++;try{history.back()}catch(e){skipPop--}}}
+window.addEventListener('popstate',()=>{if(skipPop){skipPop--;return}const id=['tut','set'].find(x=>$(x).classList.contains('open'));if(id)ovClose(id,true)});
+
+function syncFloors(){if(NATIVE){const h=home();try{PN.setFloors({floors:homeFloors(),name:h?h.name:''}).catch(()=>{})}catch(e){}}}
 
 function park(floor,at){
  floor=String(floor).trim();if(!floor)return;
@@ -338,20 +485,20 @@ function park(floor,at){
   if(!place.floors.includes(floor))place.floors.push(floor);
   sel=place.id;$('placeName').value='';
  }else{
-  place=S.places.find(p=>p.id===sel);
+  place=S.places.find(p=>p.id===sel)||home();sel=place.id;
   if(!place.floors.includes(floor))place.floors.push(floor);
  }
  if(S.cur)S.hist.unshift(S.cur);
  S.cur={id:uid(),placeId:place.id,place:place.name,floor,pillar:'',memo:'',photo:'',t:at||Date.now()};
- S.hist=S.hist.slice(0,30);
- save();renderAll();openDetail();
+ S.hist=S.hist.slice(0,30);S.n=(S.n||0)+1;
+ save();renderAll(true);openDetail();syncFloors();
  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
  toast('입차 완료 · '+place.name+' '+floor);
 }
 function openDetail(){
  const c=S.cur;if(!c)return;
  $('detail').hidden=false;$('pillar').value=c.pillar;$('memo').value=c.memo;
- $('photoLbl').firstChild.textContent=c.photo?'사진 바꾸기':'사진 첨부';
+ $('photoTxt').textContent=c.photo?'사진 바꾸기':'사진 첨부';
 }
 function closeDetail(){$('detail').hidden=true}
 
@@ -361,6 +508,15 @@ function shrink(file){
   img.onload=()=>{const k=Math.min(1,720/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(u);ok(cv.toDataURL('image/jpeg',.7))};
   img.onerror=no;img.src=u;
  });
+}
+async function share(){
+ const c=S.cur;if(!c)return;
+ const t='🚗 내 차 위치: '+c.place+' '+c.floor+(c.pillar?' · 기둥 '+c.pillar:'')+(c.memo?' · '+c.memo:'')+' ('+when(c.t)+' 주차)';
+ try{
+  if(NATIVE){await PN.share({text:t});return}
+  if(navigator.share){await navigator.share({text:t});return}
+  await navigator.clipboard.writeText(t);toast('위치를 복사했어요. 붙여 넣어 보내세요');
+ }catch(e){if(!e||e.name!=='AbortError')toast('보내지 못했어요')}
 }
 
 // 이벤트
@@ -374,54 +530,105 @@ $('memo').addEventListener('input',upd('memo'));
 $('photo').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!S.cur)return;try{S.cur.photo=await shrink(f);save();renderSign();openDetail();toast('사진 저장됨')}catch(x){toast('사진을 읽지 못했어요')}e.target.value=''});
 $('doneBtn').onclick=()=>{closeDetail();window.scrollTo({top:0,behavior:'smooth'});toast('저장 완료')};
 $('acts').addEventListener('click',e=>{
- if(e.target.id==='editBtn'){openDetail();$('pillar').focus()}
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='editBtn'){openDetail();$('pillar').focus()}
+ if(b.id==='shareBtn')share();
 });
 $('hist').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.hist=S.hist.filter(h=>h.id!==id);save();renderHist()});
-$('clearAll').onclick=()=>ask('최근 기록을 모두 지울까요?',()=>{S.hist=[];save();renderHist()});
+$('clearAll').onclick=()=>ask('지난 기록을 모두 지울까요? 지금 주차 위치는 그대로 남아요.',()=>{S.hist=[];save();renderHist();toast('지난 기록을 지웠어요')});
 $('plList').addEventListener('change',e=>{
  const r=e.target.closest('.pl-row');if(!r)return;const p=S.places.find(x=>x.id===r.dataset.id);if(!p)return;
  if(e.target.classList.contains('pn')){const n=e.target.value.trim();if(n)p.name=n}
  if(e.target.classList.contains('pf')){const fs=e.target.value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);if(fs.length)p.floors=[...new Set(fs)]}
- save();renderAll();toast('장소 저장됨');
+ save();renderAll();syncFloors();toast('장소 저장됨');
 });
 $('plList').addEventListener('click',e=>{
  if(!e.target.classList.contains('pd'))return;const id=e.target.closest('.pl-row').dataset.id;
  const p=S.places.find(x=>x.id===id);
  ask(`'${p.name}' 장소를 지울까요?`,()=>{S.places=S.places.filter(x=>x.id!==id);if(sel===id)sel='home';save();renderAll()});
 });
+$('revYes').onclick=()=>{S.rev=1;save();renderRev();if(NATIVE)PN.openStore().catch(()=>{})};
+$('revNo').onclick=()=>{if(S.revNo)S.rev=1;else{S.revNo=1;S.n=0;S.t0=Date.now()}save();renderRev()};
+$('setBtn').onclick=()=>{renderMgr();ovOpen('set')};
+$('setX').onclick=()=>ovClose('set');
 
-function tick(){const d=new Date();$('clock').textContent=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');if(S.cur)renderSign()}
-setInterval(tick,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+setInterval(()=>{if(S.cur&&!document.hidden)renderSign()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.cur)renderSign()});
 
-// 주소 끝에 #b1, #b2 를 붙여 열면 우리 아파트 해당 층으로 바로 저장
-function quick(){const h=location.hash.slice(1).toUpperCase();if(!h)return;const home=S.places.find(p=>p.id==='home');if(home&&home.floors.includes(h)){sel='home';park(h)}try{history.replaceState(null,'',location.pathname)}catch(e){}}
-
+// 주소 끝에 #b1, #b2 를 붙여 열면 집 주차장의 해당 층으로 바로 저장
+function quick(){const h=location.hash.slice(1).toUpperCase();if(!h)return;const hm=home();if(hm&&hm.floors.includes(h)){sel='home';park(h)}try{history.replaceState(null,'',location.pathname)}catch(e){}}
 
 // 앱을 열 때마다 현재 주차 위치를 크게 보여주는 팝업
 let popClosed=0;
 function showPop(){
  const c=S.cur;if(!c)return;
- $('popSign').style.background=colorOf(c.floor);
- $('popSign').innerHTML=`<span class="fl">${esc(c.floor)}</span>${c.pillar?`<span class="pl">${esc(c.pillar)}</span>`:''}`;
- $('popSub').textContent=c.place+' · '+when(c.t)+' ('+ago(c.t)+')'+(c.memo?' · '+c.memo:'');
- const old=$('pop').querySelector('img');if(old)old.remove();
- if(c.photo){const im=new Image();im.src=c.photo;im.alt='주차 위치 사진';$('popSub').after(im)}
- const home=S.places.find(p=>p.id==='home');
- $('popFloors').innerHTML=(home?home.floors:[]).map(f=>`<button data-f="${esc(f)}" style="background:${colorOf(f)}">${esc(f)}</button>`).join('');
- $('pop').classList.add('open');
+ $('popSign').innerHTML=signHTML(c);
+ $('popFloors').innerHTML=homeFloors().slice(0,4).map(f=>`<button data-f="${esc(f)}" style="--c:${colorOf(f)}">${esc(f)}</button>`).join('');
+ ovOpen('pop');
 }
-function hidePop(){$('pop').classList.remove('open');popClosed=Date.now()}
+function hidePop(){ovClose('pop');popClosed=Date.now()}
 $('popOk').onclick=()=>{hidePop();try{window.close()}catch(e){}};
 $('popFloors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hidePop();sel='home';park(b.dataset.f)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-popClosed>60000&&!$('pop').classList.contains('open'))showPop()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-popClosed>60000&&!document.body.classList.contains('cover'))showPop()});
 const hadHash=!!location.hash;
-renderAll();tick();quick();
 
-// 루틴 설정 튜토리얼
+// ── 첫 실행 설정 ──
+const ONB=NATIVE?['place','car','noti']:['place','auto'];
+const ONB_FLOORS=['B1','B2','B3','B4','B5','B6','1F','2F'];
+let os=0,onbSel=['B1','B2'];
+function onbRender(){
+ const k=ONB[os],T=$('onbT'),D=$('onbD'),B=$('onbBody'),N=$('onbNext'),L=$('onbLater');
+ $('onbDots').innerHTML=ONB.map((_,i)=>`<i class="${i<=os?'on':''}"></i>`).join('');
+ L.hidden=k==='place';L.textContent='나중에 할게요';$('onbSkip').hidden=k!=='place';
+ if(k==='place'){
+  T.innerHTML='<b>어디에</b> 주차하세요?';D.textContent='자주 대는 주차장과 층을 골라 주세요. 다음부터는 버튼 한 번이면 돼요.';
+  B.innerHTML=`<label class="f" for="onbName">주차장 이름</label><input type="text" id="onbName" value="${esc(home().name)}" autocomplete="off" maxlength="20"><label class="f">주차하는 층 (여러 개 고를 수 있어요)</label><div id="onbFloors">${ONB_FLOORS.map(f=>`<button type="button" data-f="${f}" style="--c:${colorOf(f)}" aria-pressed="${onbSel.includes(f)}">${f}</button>`).join('')}</div><p class="small" style="color:#9ba1a9">다른 층이나 다른 건물은 나중에 얼마든지 추가할 수 있어요.</p>`;
+  N.textContent='다음';
+ }
+ if(k==='car'){
+  T.innerHTML='차에서 내리면<br><b>알아서 물어봐요</b>';D.textContent='내 차 블루투스를 골라 두면, 시동을 끄는 순간 이런 알림이 와요. 층 버튼만 누르면 끝이에요.';
+  B.innerHTML=`<div class="noti"><div class="a"><i>P</i>주차위치 · 지금</div><b>주차했어요? 몇 층인가요?</b><div class="bs">${homeFloors().slice(0,3).map(f=>`<span style="--c:${colorOf(f)}">${esc(f)}</span>`).join('')}</div></div><ul class="list" id="onbCars"></ul>`;
+  N.textContent='내 차 블루투스 고르기';
+ }
+ if(k==='noti'){
+  T.innerHTML='마지막으로<br><b>알림</b>을 켜 주세요';D.textContent='주차한 층을 묻는 알림과 집을 나설 때 위치 알림에 필요해요. 광고 알림은 보내지 않아요.';
+  B.innerHTML='';N.textContent='알림 켜고 시작하기';L.textContent='알림 없이 시작하기';
+ }
+ if(k==='auto'){
+  T.innerHTML='<b>준비 끝!</b>';D.textContent='차에서 내릴 때 이 앱이 저절로 열리게 할 수도 있어요. 따라 하면 3분이면 돼요.';
+  B.innerHTML='';N.textContent='자동으로 열리게 설정하기';L.textContent='바로 시작하기';
+ }
+}
+function onbDone(msg){S.onb=true;save();ovClose('onb');renderAll();if(msg)toast(msg)}
+function onbStep(){os++;if(os>=ONB.length)onbDone('준비 끝! 주차하면 층만 누르세요');else{onbRender();$('onb').scrollTop=0}}
+$('onbBody').addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.parentNode.id==='onbFloors'){const f=b.dataset.f,i=onbSel.indexOf(f);if(i<0)onbSel.push(f);else onbSel.splice(i,1);b.setAttribute('aria-pressed',i<0);return}
+ if(b.dataset.a){try{await PN.setCar({address:b.dataset.a,name:b.dataset.n});toast(b.dataset.n+' 선택됨')}catch(x){}onbStep()}
+});
+$('onbNext').onclick=async()=>{
+ const k=ONB[os];
+ if(k==='place'){
+  if(!onbSel.length){toast('층을 하나 이상 골라 주세요');return}
+  const h=home();h.name=$('onbName').value.trim()||'우리 아파트';h.floors=ONB_FLOORS.filter(f=>onbSel.includes(f));
+  save();renderAll();syncFloors();onbStep();
+ }else if(k==='car'){
+  try{const s=await PN.requestPermissions({only:'bluetooth'});if(!s.bluetooth){toast('블루투스 권한이 꺼져 있어요. 나중에 설정에서 고를 수 있어요');return}
+   const r=await PN.pairedDevices();
+   $('onbCars').innerHTML=r.devices.length?r.devices.map(d=>`<li><button data-a="${esc(d.address)}" data-n="${esc(d.name)}">${esc(d.name)}</button></li>`).join(''):'<li class="small" style="color:#c3c6cb">연결했던 블루투스 기기가 없어요. 차와 한 번 연결한 뒤 설정에서 골라 주세요.</li>';
+   $('onbNext').textContent='목록 다시 불러오기';$('onbCars').scrollIntoView({block:'nearest'});
+  }catch(x){toast((x&&x.message)||'블루투스 기기를 불러오지 못했어요')}
+ }else if(k==='noti'){
+  let ok=false;try{ok=(await PN.requestPermissions({only:'notifications'})).notifications}catch(x){}
+  onbDone(ok?'준비 끝! 주차하면 층만 누르세요':'알림이 꺼져 있어요. 설정에서 켤 수 있어요');
+ }else{onbDone();tutOpen()}
+};
+$('onbLater').onclick=()=>{if(ONB[os]==='auto'){S.tutDone=true;onbDone('준비 끝! 주차하면 층만 누르세요')}else onbStep()};
+$('onbSkip').onclick=()=>onbDone();
+
+// ── 자동으로 열리게 하는 설정 가이드 (웹 버전) ──
 const COND=['시간','위치','Wi-Fi 네트워크','블루투스 기기','충전 상태'];
 const ACT=['소리 및 진동','앱','디스플레이','연결'];
-const NATIVE=!!window.Capacitor?.isNativePlatform?.();
 const BASE=[
  {t:'1. 앱 설치하기',d:'크롬에서 이 페이지를 연 채로 오른쪽 위 ⋮ 메뉴를 누르세요.',f:[
   {h:'Chrome 메뉴',i:['새 탭','방문 기록','번역…','설치 및 바로가기 만들기','설정'],k:3},
@@ -453,9 +660,6 @@ const BASE=[
  {t:'6. 테스트해 보기',d:'휴대폰 블루투스를 껐다 켜 보세요. 주차위치 앱이 저절로 열리면 성공이에요.',f:[
   {h:'빠른 설정',i:['Wi-Fi','블루투스','소리'],k:1,tip:'위에서 아래로 내려 <b>블루투스</b>를 껐다 켜세요.'}]}
 ];
-// 앱 버전: 블루투스는 앱이 직접 감지하므로 와이파이 루틴만 안내
-if(NATIVE)BASE[5]={t:'테스트해 보기',d:'집에서 휴대폰 와이파이를 껐다 켜 보세요. 주차위치 앱이 저절로 열리면 성공이에요.',f:[
-  {h:'빠른 설정',i:['Wi-Fi','블루투스','소리'],k:0,tip:'위에서 아래로 내려 <b>Wi-Fi</b>를 껐다 켜세요.'}]};
 // 아이폰: 삼성 루틴 대신 단축어 자동화로 안내
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const APP_URL='https://marketerya-lang.github.io/parking/';
@@ -481,7 +685,7 @@ const IOS_TUT=[
  {t:'테스트해 보기',d:'설정 앱에서 블루투스를 껐다 켜 보세요. 이 페이지가 저절로 열리면 성공이에요.',f:[
   {h:'설정',i:['Wi-Fi','블루투스','셀룰러'],k:1,tip:'제어 센터의 버튼은 연결을 완전히 끊지 않아서 <b>설정 앱</b>에서 꺼야 해요.'}]}
 ];
-const TUT=IOS&&!NATIVE?IOS_TUT.map((x,i)=>({...x,t:(i+1)+'. '+x.t})):(NATIVE?BASE.filter((_,i)=>![0,2,3].includes(i)):BASE).map((x,i)=>({...x,t:(i+1)+'. '+(NATIVE?x.t.replace('루틴 ②','루틴'):x.t).replace(/^\d+\.\s*/,'')}));
+const TUT=IOS&&!NATIVE?IOS_TUT.map((x,i)=>({...x,t:(i+1)+'. '+x.t})):BASE;
 const FR=TUT.flatMap((st,si)=>st.f.map((f,fi)=>({...f,si,fi})));
 let tf=0;
 function tutRender(){
@@ -493,51 +697,45 @@ function tutRender(){
  $('tutPrev').disabled=tf===0;$('tutPrev').style.visibility=tf===0?'hidden':'visible';
  $('tutNext').textContent=tf===FR.length-1?'완료':'다음';
 }
-function tutOpen(){tf=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?TUT[0].f.length:0;tutRender();$('tut').classList.add('open');$('pop').classList.remove('open')}
-function tutClose(){$('tut').classList.remove('open');S.tutDone=true;save()}
-function tutGo(d){const n=tf+d;if(n>=FR.length){tutClose();toast('설정 완료! 이제 층만 누르면 돼요');return}if(n>=0){tf=n;tutRender()}}
-$('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('cp')){navigator.clipboard?.writeText(APP_URL).then(()=>toast('주소를 복사했어요'),()=>toast(APP_URL));return}if(b.classList.contains('hi'))tutGo(1);else{b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss');toast('노란 칸을 눌러 주세요')}});
+function tutOpen(){tf=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?TUT[0].f.length:0;tutRender();ovClose('pop');ovOpen('tut')}
+function tutClose(){ovClose('tut');S.tutDone=true;save()}
+function tutGo(d){const n=tf+d;if(n>=FR.length){tutClose();toast('설정 완료! 이제 층만 누르면 돼요');return}if(n>=0){tf=n;tutRender();$('tut').scrollTop=0}}
+$('tutScr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('cp')){const no=()=>toast(APP_URL);try{navigator.clipboard.writeText(APP_URL).then(()=>toast('주소를 복사했어요'),no)}catch(x){no()}return}if(b.classList.contains('hi'))tutGo(1);else{b.classList.remove('miss');void b.offsetWidth;b.classList.add('miss');toast('노란 칸을 눌러 주세요')}});
 $('tutNext').onclick=()=>tutGo(1);$('tutPrev').onclick=()=>tutGo(-1);$('tutX').onclick=tutClose;
-$('guideBtn').onclick=tutOpen;$('guideBtn2').onclick=tutOpen;
-// 앱 버전은 블루투스를 직접 감지하므로 루틴 가이드를 보여주지 않음
-if(NATIVE){$('guideBtn').hidden=true;$('guideBtn2').hidden=true;document.documentElement.classList.add('native')}
-if(!hadHash){if(!S.tutDone&&!NATIVE)tutOpen();else showPop()}
+$('guideBtn').onclick=tutOpen;
+$('webGuide').hidden=NATIVE;
+
+renderAll();quick();
 window.addEventListener('hashchange',quick);
 if(!NATIVE&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-// ── 안드로이드 앱 전용 ──
+// ── 안드로이드 앱 전용: 블루투스 감지, 알림, 위젯 ──
 if(NATIVE){
- const PN=window.Capacitor.Plugins.ParkingNative,AD=window.Capacitor.Plugins.AdMob;
  $('nat').hidden=false;
- const syncFloors=()=>{const h=S.places.find(p=>p.id==='home');PN.setFloors({floors:h?h.floors:[]}).catch(()=>{})};
- const natStat=async()=>{try{const s=await PN.getStatus();$('natStat').textContent=s.carName?'내 차: '+s.carName+(s.notifications?'':' · 알림이 꺼져 있어요'):'아직 내 차를 고르지 않았어요.';$('natPop').hidden=!s.notifications||s.popup}catch(e){}};
+ const natStat=async()=>{try{const s=await PN.getStatus();
+  $('natStat').innerHTML=`<span class="pill ${s.carName?'ok':'no'}">${s.carName?'내 차: '+esc(s.carName):'내 차를 아직 안 골랐어요'}</span><span class="pill ${s.notifications?'ok':'no'}">${s.notifications?'알림 켜짐':'알림 꺼짐'}</span>`;
+  $('natPop').hidden=!s.notifications||s.popup;if(s.version)$('ver').textContent=' · 버전 '+s.version}catch(e){}};
  $('natPick').onclick=async()=>{
-  try{await PN.requestPermissions();const r=await PN.pairedDevices();
+  try{const s=await PN.requestPermissions({only:'bluetooth'});if(!s.bluetooth){toast('블루투스 권한을 켜 주세요');return}
+   const r=await PN.pairedDevices();
    $('natList').innerHTML=r.devices.length?r.devices.map(d=>`<li><button data-a="${esc(d.address)}" data-n="${esc(d.name)}">${esc(d.name)}</button></li>`).join(''):'<li class="small">연결했던 블루투스 기기가 없어요. 먼저 차와 한 번 연결해 주세요.</li>';
-  }catch(e){toast(e.message||'블루투스 권한이 필요해요')}
+  }catch(e){toast((e&&e.message)||'블루투스 권한이 필요해요')}
  };
  $('natList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;await PN.setCar({address:b.dataset.a,name:b.dataset.n});$('natList').innerHTML='';natStat();syncFloors();toast(b.dataset.n+' 저장됨')});
- $('natTest').onclick=async()=>{try{const s=await PN.requestPermissions();if(!s.notifications){toast('알림 권한을 켜 주세요');return}syncFloors();const r=await PN.testNotify();toast(r.popup?'3초 뒤 알림이 와요. 홈 화면으로 나가 보세요':'알림 팝업이 꺼져 있어요. 아래 버튼으로 켜 주세요');natStat()}catch(e){}};
+ $('natTest').onclick=async()=>{try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications){toast('알림 권한을 켜 주세요');natStat();return}syncFloors();const r=await PN.testNotify();toast(r.popup?'3초 뒤 알림이 와요. 홈 화면으로 나가 보세요':'알림 팝업이 꺼져 있어요. 아래 버튼으로 켜 주세요');natStat()}catch(e){}};
  $('natPop').onclick=()=>PN.openNotifySettings().catch(()=>{});
  $('natBatt').onclick=()=>PN.openAppSettings().catch(()=>{});
- // 알림에서 누른 층을 화면에 반영
+ $('natSpot').onclick=async()=>{try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications){toast('알림 권한을 켜 주세요');natStat();return}save();await PN.testSpot();toast('3초 뒤 위치 알림이 와요')}catch(e){}};
+ $('setBtn').addEventListener('click',natStat);
+ // 알림이나 위젯에서 누른 층을 화면에 반영
  const pull=async()=>{try{const r=await PN.takePending();const it=r.items||[];if(!it.length)return;
   it.forEach(x=>{sel='home';park(x.floor,x.t)});
-  if($('pop').classList.contains('open'))showPop();natStat()}catch(e){}};
+  if($('pop').classList.contains('open'))showPop()}catch(e){}};
  PN.addListener('pending',pull);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden){pull();natStat()}});
- $('plList').addEventListener('change',syncFloors);
- $('natSpot').onclick=async()=>{try{const s=await PN.requestPermissions();if(!s.notifications){toast('알림 권한을 켜 주세요');return}save();await PN.testSpot();toast('3초 뒤 위치 알림이 와요')}catch(e){}};
  pull();natStat();syncFloors();save();
-
- // 하단 배너 광고 (지금은 구글 테스트 광고)
- // 지금은 AdMob 대신 사이언스러너 홍보 배너(#hb)를 씀. AdMob을 쓰려면 @capacitor-community/admob을 다시 설치하고 USE_ADMOB=true
- const USE_ADMOB=false,AD_UNIT='ca-app-pub-3940256099942544/9214589741',AD_TEST=true;
- if(USE_ADMOB){$('hb').hidden=true;document.documentElement.style.setProperty('--ad','0px');
- AD.addListener('bannerAdSizeChanged',z=>document.documentElement.style.setProperty('--ad',((z&&z.height)||0)+'px'));
- AD.initialize({initializeForTesting:AD_TEST}).then(()=>AD.showBanner({adId:AD_UNIT,isTesting:AD_TEST,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0})).catch(()=>{});
- }
 }
+if(!hadHash){if(fresh){onbRender();ovOpen('onb')}else showPop()}
 }
 </script>
 </body>

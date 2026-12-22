@@ -4,4 +4,5 @@
     <string name="title_activity_main">주차위치</string>
     <string name="package_name">com.marketerya.parkingspot</string>
     <string name="custom_url_scheme">com.marketerya.parkingspot</string>
+    <string name="widget_desc">주차한 층과 기둥 번호를 홈 화면에서 바로 보고, 층 버튼으로 저장해요</string>
 </resources>
