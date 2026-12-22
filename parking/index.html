@@ -86,6 +86,8 @@ svg{flex:none}
 /* 본문 */
 .sec{padding:26px 0 0}
 .sec > h2{margin-bottom:12px}
+.sech{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sech .ghost{padding:0 4px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--surf);border-radius:20px;padding:16px;box-shadow:0 1px 2px #0000000a}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .chip{min-height:40px;border:1.5px solid var(--line);background:var(--surf);border-radius:999px;padding:0 15px;font-weight:500;font-size:15px}
@@ -266,7 +268,7 @@ body.cover #hb{display:none}
  </section>
 
  <section class="sec">
-  <h2>최근 기록</h2>
+  <div class="sech"><h2>최근 기록</h2><button class="ghost" id="clearAll2">모두 지우기</button></div>
   <div class="card" style="padding:0"><ul id="hist"></ul><p class="small" id="noHist">아직 지난 기록이 없어요.</p></div>
  </section>
  <p class="small foot" id="storeNote"></p>
@@ -452,7 +454,7 @@ function renderFloors(){
 function renderHist(){
  $('hist').innerHTML=S.hist.map(h=>`<li><span class="b" style="background:${colorOf(h.floor)}">${esc(h.floor)}</span><span class="t"><strong>${esc(h.place)}${h.pillar?' · '+esc(h.pillar):''}</strong><span class="small">${when(h.t)}${h.memo?' · '+esc(h.memo):''}</span></span><button data-del="${esc(h.id)}" aria-label="이 기록 삭제">×</button></li>`).join('');
  $('noHist').hidden=S.hist.length>0;
- $('clearAll').disabled=!S.hist.length;
+ $('clearAll').disabled=!S.hist.length;$('clearAll2').hidden=!S.hist.length;
 }
 
 function renderMgr(){
@@ -535,7 +537,7 @@ $('acts').addEventListener('click',e=>{
  if(b.id==='shareBtn')share();
 });
 $('hist').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;S.hist=S.hist.filter(h=>h.id!==id);save();renderHist()});
-$('clearAll').onclick=()=>ask('지난 기록을 모두 지울까요? 지금 주차 위치는 그대로 남아요.',()=>{S.hist=[];save();renderHist();toast('지난 기록을 지웠어요')});
+$('clearAll').onclick=$('clearAll2').onclick=()=>ask('지난 기록을 모두 지울까요? 지금 주차 위치는 그대로 남아요.',()=>{S.hist=[];save();renderHist();toast('지난 기록을 지웠어요')});
 $('plList').addEventListener('change',e=>{
  const r=e.target.closest('.pl-row');if(!r)return;const p=S.places.find(x=>x.id===r.dataset.id);if(!p)return;
  if(e.target.classList.contains('pn')){const n=e.target.value.trim();if(n)p.name=n}
