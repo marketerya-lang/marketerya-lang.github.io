@@ -1,8 +1,5 @@
 {
   "appId": "com.marketerya.parkingspot",
   "appName": "내 차 어디?",
-  "webDir": "www",
-  "plugins": {
-    "AdMob": {}
-  }
+  "webDir": "www"
 }

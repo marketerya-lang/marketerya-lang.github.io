@@ -4,6 +4,4 @@
     <string name="title_activity_main">주차위치</string>
     <string name="package_name">com.marketerya.parkingspot</string>
     <string name="custom_url_scheme">com.marketerya.parkingspot</string>
-    <!-- AdMob 앱 ID: 지금은 구글 테스트용 ID. 출시 전에 내 AdMob 앱 ID로 바꾸기 -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

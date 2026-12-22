@@ -11,6 +11,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      UPLOAD_PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,3 +44,40 @@ jobs:
           gh release create android-test parking-app.apk --target "$GITHUB_SHA" --prerelease \
             --title "주차위치 앱 테스트 버전" \
             --notes "휴대폰에서 parking-app.apk를 눌러 받은 뒤 설치하세요. 테스트용이라 광고는 Test Ad로 나와요."
+
+      - name: 스토어용 빌드 점검 (서명 없이)
+        if: env.UPLOAD_PW == ''
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon
+
+      # ── 스토어 출시용 (저장소 Secrets에 UPLOAD_KEY_PASSWORD 가 있을 때만) ──
+      - name: 업로드 키 준비
+        if: env.UPLOAD_PW != ''
+        env:
+          UPLOAD_PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ ! -f store/upload-key.enc ]; then
+            echo "업로드 키를 처음 만듭니다"
+            keytool -genkeypair -keystore upload.keystore -storepass "$UPLOAD_PW" -keypass "$UPLOAD_PW" \
+              -alias upload -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ScienceRunner, C=KR"
+            mkdir -p store
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:UPLOAD_PW -in upload.keystore -out store/upload-key.enc
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add store/upload-key.enc
+            git commit -m "업로드 키(암호화) 추가 [skip ci]"
+            git push
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:UPLOAD_PW -in store/upload-key.enc -out "$RUNNER_TEMP/upload.keystore"
+          echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+      - name: 스토어용 AAB 만들기
+        if: env.UPLOAD_KEYSTORE != ''
+        working-directory: android
+        env:
+          UPLOAD_PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: env.UPLOAD_KEYSTORE != ''
+        with:
+          name: parking-app-store-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

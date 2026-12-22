@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.marketerya.parkingspot"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 6
-        versionName "1.0.5"
+        versionCode 7
+        versionName "1.0.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,13 +30,25 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        if (System.getenv("UPLOAD_KEYSTORE")) {
+            upload {
+                storeFile file(System.getenv("UPLOAD_KEYSTORE"))
+                storePassword System.getenv("UPLOAD_PW")
+                keyAlias 'upload'
+                keyPassword System.getenv("UPLOAD_PW")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            minifyEnabled true
+            // 스토어 업로드 키: GitHub Actions가 UPLOAD_KEYSTORE 환경 변수로 넘겨줌
+            if (System.getenv("UPLOAD_KEYSTORE")) {
+                signingConfig signingConfigs.upload
+            }
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

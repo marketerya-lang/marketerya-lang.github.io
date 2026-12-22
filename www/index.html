@@ -100,7 +100,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 .pl-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-bottom:10px}
 #toast{white-space:nowrap;position:fixed;left:50%;bottom:calc(var(--ad,0px) + max(24px,env(safe-area-inset-bottom,0px)));transform:translate(-50%,120px);background:var(--yel);color:#141518;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px #0005;transition:transform .25s;z-index:9}
 #toast.show{transform:translate(-50%,0)}
-#pop{position:fixed;inset:0 0 var(--ad,0px);z-index:11;background:var(--asph);color:#f2f2f0;display:none;flex-direction:column;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow-y:auto}
+#pop{position:fixed;inset:0 0 var(--ad,0px);z-index:11;background:var(--asph);color:#f2f2f0;display:none;flex-direction:column;justify-content:safe center;gap:18px;padding:max(24px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(24px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow-y:auto}
 #pop.open{display:flex}
 #pop .q{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,8vw,40px);line-height:1.1;margin:0}
 #pop .big{border-radius:20px;color:#141518;padding:18px 20px 16px;text-align:center}
@@ -531,7 +531,7 @@ if(NATIVE){
  pull();natStat();syncFloors();save();
 
  // 하단 배너 광고 (지금은 구글 테스트 광고)
- // 지금은 AdMob 대신 사이언스러너 홍보 배너(#hb)를 씀. 나중에 AdMob으로 바꾸려면 USE_ADMOB=true, #hb 숨기기
+ // 지금은 AdMob 대신 사이언스러너 홍보 배너(#hb)를 씀. AdMob을 쓰려면 @capacitor-community/admob을 다시 설치하고 USE_ADMOB=true
  const USE_ADMOB=false,AD_UNIT='ca-app-pub-3940256099942544/9214589741',AD_TEST=true;
  if(USE_ADMOB){$('hb').hidden=true;document.documentElement.style.setProperty('--ad','0px');
  AD.addListener('bannerAdSizeChanged',z=>document.documentElement.style.setProperty('--ad',((z&&z.height)||0)+'px'));
