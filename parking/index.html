@@ -75,6 +75,8 @@ svg{flex:none}
 .sg-meta strong{font-size:17px}
 .sg-meta span{font-size:14px;color:#474b52}
 .sg-meta .ag{color:#15171a;font-weight:700}
+.sg-meta .fr{align-self:flex-start;margin-top:6px;font-size:14px;font-weight:700;color:#15171a;background:#e6e4dc;border-radius:10px;padding:5px 10px}
+.sg-meta .fr.warn{background:#e5484d;color:#fff}
 .haz{height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 10px,#15171a 10px 20px)}
 .sg0{border:2px dashed #ffffff3d;border-radius:22px;padding:30px 20px;text-align:center;color:#c8cbd0}
 .sg0 i{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 12px;border-radius:18px;background:var(--yel);color:#15171a;font:700 44px/1 var(--num);font-style:normal}
@@ -260,6 +262,15 @@ body.cover #hb{display:none}
    <input type="text" id="pillar" placeholder="예: C-14" autocomplete="off">
    <label class="f" for="memo">메모</label>
    <input type="text" id="memo" placeholder="예: 엘리베이터 2호기 앞" autocomplete="off">
+   <div id="freeBox" hidden>
+    <label class="f" id="freeLbl">무료 주차 시간</label>
+    <div class="chips" id="freeChips" role="group" aria-labelledby="freeLbl" style="margin:6px 0 0"></div>
+    <div class="custom" id="freeCustom" hidden>
+     <input type="text" inputmode="numeric" id="freeMin" placeholder="분 단위로 입력 (예: 90)" autocomplete="off" aria-label="무료 주차 시간 (분)">
+     <button id="freeSave" class="dk">적용</button>
+    </div>
+    <p class="small" id="freeNote" style="margin-top:8px"></p>
+   </div>
    <div class="row">
     <label class="photo" id="photoLbl"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span id="photoTxt">사진 첨부</span><input type="file" id="photo" accept="image/*" capture="environment"></label>
     <button class="dk" id="doneBtn">완료</button>
@@ -387,7 +398,7 @@ if(!S.t0)S.t0=Date.now();
 const home=()=>S.places.find(p=>p.id==='home');
 
 function save(){
- if(NATIVE){const c=S.cur;try{PN.setSpot(c?{floor:c.floor,pillar:c.pillar,place:c.place,memo:c.memo,t:c.t}:{}).catch(()=>{})}catch(e){}}
+ if(NATIVE){const c=S.cur,ti=timerInfo();try{PN.setSpot(c?{floor:c.floor,pillar:c.pillar,place:c.place,memo:c.memo,t:c.t,until:ti?ti.end:0}:{}).catch(()=>{})}catch(e){}syncTimer()}
  if(!canStore)return;
  try{localStorage.setItem(KEY,JSON.stringify(S))}
  catch(e){ // 저장 공간이 부족하면 오래된 기록의 사진부터 지움
@@ -405,6 +416,20 @@ function ago(t){
  const h=Math.floor(m/60);if(h<24)return h+'시간 '+(m%60?m%60+'분 ':'')+'전';
  return Math.floor(h/24)+'일 전';
 }
+const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const dur=m=>{m=Math.max(1,Math.round(m));const h=Math.floor(m/60);return (h?h+'시간'+(m%60?' ':''):'')+(m%60||!h?m%60+'분':'')};
+// 무료 주차 시간: 끝나는 시각과 알림 시각(끝나기 10분 전)
+function timerInfo(c){c=c||S.cur;if(!c||!c.free)return null;const end=c.t+c.free*60000,lead=Math.min(10,Math.floor(c.free/2));return{end,lead,at:end-lead*60000}}
+function freeHTML(c){
+ const ti=timerInfo(c);if(!ti)return'';const left=(ti.end-Date.now())/60000;
+ if(left<=0)return left<-720?'':`<span class="fr warn">무료 시간이 ${dur(-left)} 지났어요</span>`;
+ return `<span class="fr${left<=ti.lead?' warn':''}">무료 주차 ${dur(left)} 남음 · ${hhmm(ti.end)}까지</span>`;
+}
+function syncTimer(){
+ if(!NATIVE)return;const c=S.cur,ti=timerInfo(),k=ti?c.id+':'+ti.end+':'+c.place+' '+c.floor:'';
+ if(k===(S.tk||''))return;S.tk=k;
+ try{PN.setTimer(ti?{at:ti.at,end:ti.end,title:'무료 주차가 곧 끝나요',text:c.place+' '+c.floor+' · '+hhmm(ti.end)+'까지 무료'}:{at:0}).catch(()=>{})}catch(e){}
+}
 function when(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 
 // 알림과 위젯에는 층 버튼이 3개까지만 들어가서, 층이 많으면 자주 쓴 층을 앞에 둠
@@ -420,7 +445,7 @@ function signHTML(c){
  return `<div class="sg" style="--c:${colorOf(c.floor)}"><div class="sg-c"><div class="sg-top"><span class="k">${esc(flName(c.floor)||'주차 위치')}</span><span class="st">입차 완료</span></div>`+
   `<div class="sg-main"><span class="fl${long?' long':''}">${esc(c.floor)}</span>${c.pillar?`<span class="pl"><small>기둥</small><b>${esc(c.pillar)}</b></span>`:''}</div></div>`+
   (c.photo?`<img src="${esc(c.photo)}" alt="주차 위치 사진">`:'')+
-  `<div class="sg-meta"><strong>${esc(c.place)}</strong><span><span class="ag">${ago(c.t)}</span> · ${when(c.t)} 주차</span>${c.memo?`<span>${esc(c.memo)}</span>`:''}</div><div class="haz"></div></div>`;
+  `<div class="sg-meta"><strong>${esc(c.place)}</strong><span><span class="ag">${ago(c.t)}</span> · ${when(c.t)} 주차</span>${c.memo?`<span>${esc(c.memo)}</span>`:''}${freeHTML(c)}</div><div class="haz"></div></div>`;
 }
 const IC_SHARE='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>';
 function renderSign(anim){
@@ -492,16 +517,32 @@ function park(floor,at){
  }
  if(S.cur)S.hist.unshift(S.cur);
  S.cur={id:uid(),placeId:place.id,place:place.name,floor,pillar:'',memo:'',photo:'',t:at||Date.now()};
+ if(place.id!=='home'&&place.free)S.cur.free=place.free; // 지난번에 맞춘 무료 시간을 그대로
  S.hist=S.hist.slice(0,30);S.n=(S.n||0)+1;
  save();renderAll(true);openDetail();syncFloors();
  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
- toast('입차 완료 · '+place.name+' '+floor);
+ toast('입차 완료 · '+place.name+' '+floor+(S.cur.free?' · 무료 '+dur(S.cur.free):''));
 }
 function openDetail(){
  const c=S.cur;if(!c)return;
  $('detail').hidden=false;$('pillar').value=c.pillar;$('memo').value=c.memo;
  $('photoTxt').textContent=c.photo?'사진 바꾸기':'사진 첨부';
+ $('freeBox').hidden=c.placeId==='home';renderFree();
 }
+const FREE=[0,30,60,120,180];
+function renderFree(){
+ const c=S.cur;if(!c)return;const f=c.free||0,cust=FREE.indexOf(f)<0;
+ $('freeChips').innerHTML=FREE.map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${f===m}">${m?dur(m):'없음'}</button>`).join('')+`<button type="button" class="chip" data-m="x" aria-pressed="${cust}">${cust?dur(f):'직접 입력'}</button>`;
+ $('freeNote').textContent=!f?'백화점이나 마트처럼 무료 주차 시간이 있는 곳에서 써 보세요.':NATIVE?'끝나기 '+timerInfo().lead+'분 전에 알림이 와요. 휴대폰이 절전 중이면 몇 분 늦을 수 있어요.':'남은 시간이 위 카드에 보여요. 알림은 안드로이드 앱에서만 와요.';
+}
+async function setFree(m){
+ const c=S.cur;if(!c)return;c.free=m||0;const p=S.places.find(x=>x.id===c.placeId);if(p)p.free=c.free;
+ save();renderSign();renderFree();$('freeCustom').hidden=true;
+ if(m){toast('무료 주차 '+dur(m)+' · '+hhmm(timerInfo().end)+'까지');if(NATIVE)try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications)toast('알림이 꺼져 있어 알림은 오지 않아요')}catch(e){}}
+}
+$('freeChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m==='x'){$('freeCustom').hidden=false;$('freeMin').focus();return}setFree(+b.dataset.m)});
+$('freeSave').onclick=()=>{const m=parseInt($('freeMin').value,10);if(!(m>=5&&m<=1440)){toast('5분에서 1440분 사이로 적어 주세요');return}$('freeMin').value='';setFree(m)};
+$('freeMin').addEventListener('keydown',e=>{if(e.key==='Enter')$('freeSave').click()});
 function closeDetail(){$('detail').hidden=true}
 
 function shrink(file){
