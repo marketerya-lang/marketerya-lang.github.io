@@ -166,6 +166,13 @@ public class ParkingNativePlugin extends Plugin {
         call.resolve();
     }
 
+    /** 가족과 공유 코드와 내 이름 (알림·위젯으로 저장할 때 서버로 보내는 데 씀). code 가 비면 공유 안 함 */
+    @PluginMethod
+    public void setFamily(PluginCall call) {
+        Family.set(getContext(), call.getString("code", ""), call.getString("name", ""));
+        call.resolve();
+    }
+
     /** 무료 주차 시간 알림 맞추기. at(알림 시각)이 0이면 취소 */
     @PluginMethod
     public void setTimer(PluginCall call) {

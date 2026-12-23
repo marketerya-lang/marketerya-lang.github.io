@@ -12,6 +12,20 @@ public class SpotActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Notifier.spot(this);
+        // 가족과 공유 중이면 서버의 최신 위치를 확인해서, 가족이 더 나중에 주차했으면 알림을 고쳐 보냄
+        if (!Family.code(this).isEmpty()) {
+            final android.content.Context app = getApplicationContext();
+            new Thread(() -> {
+                try {
+                    org.json.JSONObject r = Family.get(app);
+                    if (r != null && r.optLong("t", 0) > Store.spot(app).optLong("t", 0) + 999 && !r.optString("floor", "").isEmpty()) {
+                        Store.setSpot(app, r.toString());
+                        SpotWidget.refresh(app);
+                        Notifier.spot(app);
+                    }
+                } catch (Exception ignored) {}
+            }).start();
+        }
         finish();
     }
 }

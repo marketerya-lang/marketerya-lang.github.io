@@ -12,11 +12,11 @@ public class FloorReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         String floor = intent.getStringExtra("floor");
         if (floor == null || floor.isEmpty()) return;
-        long now = System.currentTimeMillis();
+        final long now = System.currentTimeMillis();
         Store.addPending(c, floor, now);
         // 앱이 열리기 전에도 위젯과 위치 알림이 새 층을 보여주도록 바로 반영
+        final JSONObject s = new JSONObject();
         try {
-            JSONObject s = new JSONObject();
             s.put("floor", floor);
             s.put("pillar", "");
             s.put("place", Store.homeName(c));
@@ -31,5 +31,20 @@ public class FloorReceiver extends BroadcastReceiver {
             Notifier.saved(c, floor);
         }
         ParkingNativePlugin.ping();
+        // 가족과 공유 중이면 앱을 열지 않아도 서버로 보냄
+        if (!Family.code(c).isEmpty()) {
+            final Context app = c.getApplicationContext();
+            final PendingResult pr = goAsync();
+            new Thread(() -> {
+                try {
+                    s.put("e", now);
+                    s.put("by", Family.name(app));
+                    s.put("until", 0);
+                    s.put("free", 0);
+                    Family.push(app, s);
+                } catch (Exception ignored) {
+                } finally { pr.finish(); }
+            }).start();
+        }
     }
 }
