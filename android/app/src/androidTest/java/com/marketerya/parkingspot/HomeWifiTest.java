@@ -80,6 +80,17 @@ public class HomeWifiTest {
         assertEquals("", shown());
     }
 
+    @Test
+    public void floorTapSavesSpotAndCancelsOldTimer() {
+        long now = System.currentTimeMillis();
+        TimerReceiver.set(c, now + 3600000, now + 4200000, "무료 주차가 곧 끝나요", "백화점");
+        assertTrue(Store.prefs(c).getLong("timer_at", 0) > 0);
+        new FloorReceiver().onReceive(c, new android.content.Intent().putExtra("floor", "B1"));
+        assertEquals("B1", Store.spot(c).optString("floor"));
+        assertEquals(0, Store.prefs(c).getLong("timer_at", -1));
+        assertEquals(1, Store.takePending(c).length());
+    }
+
     @After
     public void done() throws Exception {
         HomeWifiService.clear(c);

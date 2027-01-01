@@ -1,11 +1,9 @@
 package com.marketerya.parkingspot;
 
-import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.util.TypedValue;
 import android.view.View;
@@ -70,12 +68,9 @@ public class SpotWidget extends AppWidgetProvider {
             String place = s.optString("place", "");
             v.setTextViewText(R.id.w_main, pillar.isEmpty() ? (place.isEmpty() ? "주차 위치" : place) : "기둥 " + pillar);
             long t = s.optLong("t", 0);
-            String when = t > 0 ? new java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.KOREA).format(new java.util.Date(t)) + " 주차" : "";
-            String sub = pillar.isEmpty() ? when : place + (when.isEmpty() ? "" : " · " + when);
             long until = s.optLong("until", 0);
-            if (until > System.currentTimeMillis()) {
-                sub = (pillar.isEmpty() ? "" : place + " · ") + new java.text.SimpleDateFormat("HH:mm", java.util.Locale.KOREA).format(new java.util.Date(until)) + "까지 무료";
-            }
+            String info = until > System.currentTimeMillis() ? Notifier.time("HH:mm", until) + "까지 무료" : Notifier.parkedAt(t);
+            String sub = pillar.isEmpty() ? info : Notifier.join(place, info);
             v.setTextViewText(R.id.w_sub, sub);
         }
         JSONArray fs = Store.floors(c);
@@ -85,14 +80,12 @@ public class SpotWidget extends AppWidgetProvider {
                 v.setViewVisibility(BTN[i], View.VISIBLE);
                 v.setTextViewText(BTN[i], f);
                 v.setTextColor(BTN[i], f.equals(floor) ? Color.WHITE : colorOf(f));
-                Intent it = new Intent(c, FloorReceiver.class).setAction("wpark." + f).putExtra("floor", f).putExtra("widget", true);
-                v.setOnClickPendingIntent(BTN[i], PendingIntent.getBroadcast(c, 200 + i, it, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                v.setOnClickPendingIntent(BTN[i], FloorReceiver.tap(c, f, 200 + i, true));
             } else {
                 v.setViewVisibility(BTN[i], View.GONE);
             }
         }
-        Intent open = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 300, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setOnClickPendingIntent(R.id.w_root, Notifier.openApp(c));
         return v;
     }
 }

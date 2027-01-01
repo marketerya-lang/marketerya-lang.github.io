@@ -3,7 +3,6 @@ package com.marketerya.parkingspot;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -163,14 +162,13 @@ public class HomeWifiService extends Service {
         ch.setDescription("집을 나설 때 알림을 켜 둔 동안 보이는 작은 알림이에요. 꺼도 기능은 그대로 돼요");
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
-        Intent open = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Notification n = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_park)
             .setContentTitle("집을 나설 때 주차 위치를 알려 드려요")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setShowWhen(false)
-            .setContentIntent(PendingIntent.getActivity(this, 500, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+            .setContentIntent(Notifier.openApp(this))
             .build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(ID, n);
@@ -183,8 +181,7 @@ public class HomeWifiService extends Service {
         Notifier.spot(c);
         if (Settings.canDrawOverlays(c)) {
             try {
-                c.startActivity(new Intent(c, MainActivity.class).putExtra("showSpot", true)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                c.startActivity(Notifier.openIntent(c).putExtra("showSpot", true));
             } catch (Exception ignored) {}
         }
         refreshFamily(c);
@@ -199,7 +196,6 @@ public class HomeWifiService extends Service {
                 JSONObject r = Family.get(app);
                 if (r != null && r.optLong("t", 0) > Store.spot(app).optLong("t", 0) + 999 && !r.optString("floor", "").isEmpty()) {
                     Store.setSpot(app, r.toString());
-                    SpotWidget.refresh(app);
                     Notifier.spot(app);
                 }
             } catch (Exception ignored) {}

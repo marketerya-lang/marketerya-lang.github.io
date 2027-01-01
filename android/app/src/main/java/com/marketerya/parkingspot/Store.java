@@ -22,7 +22,7 @@ final class Store {
         try { return new JSONArray(prefs(c).getString("floors", "[\"B1\",\"B2\"]")); }
         catch (Exception e) { return new JSONArray(); }
     }
-    static void setFloors(Context c, JSONArray floors) { prefs(c).edit().putString("floors", floors.toString()).apply(); }
+    static void setFloors(Context c, JSONArray floors) { prefs(c).edit().putString("floors", floors.toString()).apply(); SpotWidget.refresh(c); }
 
     /** 집 주차장 이름 (알림이나 위젯에서 저장할 때 장소 이름으로 씀) */
     static String homeName(Context c) { return prefs(c).getString("home_name", "우리 아파트"); }
@@ -50,7 +50,7 @@ final class Store {
     static JSONObject spot(Context c) {
         try { return new JSONObject(prefs(c).getString("spot", "{}")); } catch (Exception e) { return new JSONObject(); }
     }
-    static void setSpot(Context c, String json) { prefs(c).edit().putString("spot", json).apply(); }
+    static void setSpot(Context c, String json) { prefs(c).edit().putString("spot", json).apply(); SpotWidget.refresh(c); }
 
     static long lastAsk(Context c) { return prefs(c).getLong("last_ask", 0); }
     static void setLastAsk(Context c, long t) { prefs(c).edit().putLong("last_ask", t).apply(); }

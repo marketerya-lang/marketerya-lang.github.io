@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import androidx.core.app.NotificationManagerCompat;
 
 /**
  * 무료 주차 시간이 끝나기 전에 알림을 보냄.
@@ -17,7 +18,15 @@ public class TimerReceiver extends BroadcastReceiver {
 
     private static PendingIntent pi(Context c) {
         Intent i = new Intent(c, TimerReceiver.class).setAction(ACTION);
-        return PendingIntent.getBroadcast(c, 400, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return PendingIntent.getBroadcast(c, 400, i, Notifier.FLAGS);
+    }
+
+    /** 알림 시각(at)과 문구를 저장하고 알람을 맞춤. at 이 0이면 취소 */
+    static void set(Context c, long at, long end, String title, String text) {
+        Store.prefs(c).edit().putLong("timer_at", at).putLong("timer_end", end)
+            .putString("timer_title", title).putString("timer_text", text).apply();
+        if (at <= 0) NotificationManagerCompat.from(c).cancel(Notifier.TIMER_ID);
+        schedule(c);
     }
 
     /** 저장된 시각으로 알람을 맞춤. timer_at 이 0이면 취소 */

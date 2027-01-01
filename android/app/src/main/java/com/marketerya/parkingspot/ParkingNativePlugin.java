@@ -129,7 +129,6 @@ public class ParkingNativePlugin extends Plugin {
         Store.setFloors(getContext(), f);
         String name = call.getString("name", "");
         if (name != null && !name.isEmpty()) Store.setHomeName(getContext(), name);
-        SpotWidget.refresh(getContext());
         call.resolve();
     }
 
@@ -144,37 +143,44 @@ public class ParkingNativePlugin extends Plugin {
     /** 3초 뒤에 보내서 홈 화면이나 잠금 화면에서 팝업을 확인할 수 있게 함 */
     @PluginMethod
     public void testNotify(PluginCall call) {
-        final Context c = getContext().getApplicationContext();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Notifier.ask(c), 3000);
+        later(() -> Notifier.ask(app()));
         call.resolve(status());
     }
 
     @PluginMethod
     public void setSpot(PluginCall call) {
         Store.setSpot(getContext(), call.getData().toString());
-        SpotWidget.refresh(getContext());
         call.resolve();
     }
 
     @PluginMethod
     public void testSpot(PluginCall call) {
-        final Context c = getContext().getApplicationContext();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> HomeWifiService.left(c), 3000);
+        later(() -> HomeWifiService.left(app()));
         call.resolve();
     }
 
     @PluginMethod
     public void openNotifySettings(PluginCall call) {
-        Intent i;
-        if (Build.VERSION.SDK_INT >= 26) {
-            i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName())
-                .putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.CHANNEL);
-        } else {
-            i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
-        }
-        getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        call.resolve();
+        open(call, new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName())
+            .putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.CHANNEL));
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) { open(call, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg())); }
+
+    /** '다른 앱 위에 표시' 설정 화면 (허용하면 알림뿐 아니라 앱 화면도 바로 뜸) */
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) { open(call, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg())); }
+
+    private Context app() { return getContext().getApplicationContext(); }
+    private Uri pkg() { return Uri.parse("package:" + getContext().getPackageName()); }
+    private static void later(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(r, 3000); }
+    private boolean launch(Intent i) {
+        try { getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception e) { return false; }
+    }
+    private void open(PluginCall call, Intent i) {
+        if (launch(i)) call.resolve(); else call.reject("화면을 열지 못했어요");
     }
 
     /** 지금 연결된 와이파이를 집으로 저장하고 감지를 시작 */
@@ -190,16 +196,6 @@ public class ParkingNativePlugin extends Plugin {
         call.resolve(status());
     }
 
-    /** '다른 앱 위에 표시' 설정 화면 (허용하면 알림뿐 아니라 앱 화면도 바로 뜸) */
-    @PluginMethod
-    public void openOverlaySettings(PluginCall call) {
-        try {
-            getContext().startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            call.resolve();
-        } catch (Exception e) { call.reject("설정 화면을 열지 못했어요"); }
-    }
-
     /** 가족과 공유 코드와 내 이름 (알림·위젯으로 저장할 때 서버로 보내는 데 씀). code 가 비면 공유 안 함 */
     @PluginMethod
     public void setFamily(PluginCall call) {
@@ -213,14 +209,7 @@ public class ParkingNativePlugin extends Plugin {
         Context c = getContext();
         long at = 0, end = 0;
         try { at = call.getData().optLong("at", 0); end = call.getData().optLong("end", 0); } catch (Exception ignored) {}
-        Store.prefs(c).edit()
-            .putLong("timer_at", at)
-            .putLong("timer_end", end)
-            .putString("timer_title", call.getString("title", "무료 주차가 곧 끝나요"))
-            .putString("timer_text", call.getString("text", ""))
-            .apply();
-        if (at <= 0) NotificationManagerCompat.from(c).cancel(Notifier.TIMER_ID);
-        TimerReceiver.schedule(c);
+        TimerReceiver.set(c, at, end, call.getString("title", "무료 주차가 곧 끝나요"), call.getString("text", ""));
         call.resolve();
     }
 
@@ -228,31 +217,15 @@ public class ParkingNativePlugin extends Plugin {
     @PluginMethod
     public void share(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, call.getString("text", ""));
-        try {
-            getContext().startActivity(Intent.createChooser(i, "주차 위치 보내기").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            call.resolve();
-        } catch (Exception e) { call.reject("보낼 수 있는 앱이 없어요"); }
+        open(call, Intent.createChooser(i, "주차 위치 보내기"));
     }
 
     /** Play 스토어의 이 앱 화면 열기 (별점 남기기) */
     @PluginMethod
     public void openStore(PluginCall call) {
-        String pkg = getContext().getPackageName();
-        try {
-            getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Exception e) {
-            try {
-                getContext().startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (Exception ignored) {}
-        }
-        call.resolve();
-    }
-
-    @PluginMethod
-    public void openAppSettings(PluginCall call) {
-        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(i);
+        String id = getContext().getPackageName();
+        if (!launch(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + id))))
+            launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + id)));
         call.resolve();
     }
 }
