@@ -335,7 +335,7 @@ body.cover #hb{display:none}
     <div class="stat" id="hwStat"></div>
     <p class="small" id="hwTxt"></p>
     <div class="row"><button class="dk" id="hwSet"></button><button id="natSpot">테스트</button></div>
-    <div class="row"><button id="hwOver" hidden>앱 화면도 바로 뜨게 허용하기</button><button id="hwOff" class="ghost" hidden>끄기</button></div>
+    <div class="row"><button id="hwOver" class="pri" hidden style="flex-basis:100%">앱 화면도 바로 뜨게 허용하기</button><button id="hwOff" class="ghost" hidden>끄기</button></div>
    </div>
    <div class="card">
     <h3>홈 화면 위젯</h3>
@@ -830,7 +830,7 @@ if(NATIVE){
   const hw=s.homeWifi;
   $('hwStat').innerHTML=`<span class="pill ${hw?'ok':'no'}">${hw?(s.atHome?'켜짐 · 지금 집 와이파이':'켜짐'):'꺼짐'}</span>`+(hw?`<span class="pill ${s.overlay?'ok':'no'}">${s.overlay?'앱 화면도 뜸':'알림만 뜸'}</span>`:'');
   $('hwTxt').innerHTML=hw?'집 와이파이가 끊기면 몇 초 뒤에 주차 위치가 떠요. 전에 만든 삼성 루틴은 지워도 돼요.<br>며칠 쓰다 안 뜨면 위의 <b>앱 설정 열기 → 배터리 → 제한 없음</b>으로 바꿔 주세요.':'<b>집 와이파이에 연결한 상태</b>에서 아래 버튼을 한 번만 누르세요. 삼성 루틴 없이 앱이 직접 감지해요.';
-  $('hwSet').textContent=hw?'지금 와이파이로 다시 저장':'지금 와이파이를 집으로 저장';$('hwSet').classList.toggle('dk',!hw);
+  $('hwSet').textContent=hw?'집 다시 저장':'지금 와이파이를 집으로 저장';$('hwSet').classList.toggle('dk',!hw);
   $('hwOff').hidden=!hw;$('hwOver').hidden=!hw||s.overlay;
   $('natPop').hidden=!s.notifications||s.popup;if(s.version)$('ver').textContent=' · 버전 '+s.version}catch(e){}};
  $('natPick').onclick=async()=>{
