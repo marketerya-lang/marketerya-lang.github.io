@@ -332,8 +332,10 @@ body.cover #hb{display:none}
    </div>
    <div class="card">
     <h3>집을 나설 때 위치 알림</h3>
-    <p class="small">삼성 <b>모드 및 루틴</b>에서 <b>만약: Wi-Fi 네트워크 → 연결 해제 → 집 와이파이</b>, <b>그러면: 앱 열기 → 주차위치 알림</b>으로 만들어 두세요. 집 와이파이가 끊기면 주차 위치가 알림으로 떠요.</p>
-    <div class="row"><button id="natSpot">위치 알림 테스트</button></div>
+    <div class="stat" id="hwStat"></div>
+    <p class="small" id="hwTxt"></p>
+    <div class="row"><button class="dk" id="hwSet"></button><button id="natSpot">테스트</button></div>
+    <div class="row"><button id="hwOver" hidden>앱 화면도 바로 뜨게 허용하기</button><button id="hwOff" class="ghost" hidden>끄기</button></div>
    </div>
    <div class="card">
     <h3>홈 화면 위젯</h3>
@@ -825,6 +827,11 @@ if(NATIVE){
  $('nat').hidden=false;
  const natStat=async()=>{try{const s=await PN.getStatus();
   $('natStat').innerHTML=`<span class="pill ${s.carName?'ok':'no'}">${s.carName?'내 차: '+esc(s.carName):'내 차를 아직 안 골랐어요'}</span><span class="pill ${s.notifications?'ok':'no'}">${s.notifications?'알림 켜짐':'알림 꺼짐'}</span>`;
+  const hw=s.homeWifi;
+  $('hwStat').innerHTML=`<span class="pill ${hw?'ok':'no'}">${hw?(s.atHome?'켜짐 · 지금 집 와이파이':'켜짐'):'꺼짐'}</span>`+(hw?`<span class="pill ${s.overlay?'ok':'no'}">${s.overlay?'앱 화면도 뜸':'알림만 뜸'}</span>`:'');
+  $('hwTxt').innerHTML=hw?'집 와이파이가 끊기면 몇 초 뒤에 주차 위치가 떠요. 전에 만든 삼성 루틴은 지워도 돼요.<br>며칠 쓰다 안 뜨면 위의 <b>앱 설정 열기 → 배터리 → 제한 없음</b>으로 바꿔 주세요.':'<b>집 와이파이에 연결한 상태</b>에서 아래 버튼을 한 번만 누르세요. 삼성 루틴 없이 앱이 직접 감지해요.';
+  $('hwSet').textContent=hw?'지금 와이파이로 다시 저장':'지금 와이파이를 집으로 저장';$('hwSet').classList.toggle('dk',!hw);
+  $('hwOff').hidden=!hw;$('hwOver').hidden=!hw||s.overlay;
   $('natPop').hidden=!s.notifications||s.popup;if(s.version)$('ver').textContent=' · 버전 '+s.version}catch(e){}};
  $('natPick').onclick=async()=>{
   try{const s=await PN.requestPermissions({only:'bluetooth'});if(!s.bluetooth){toast('블루투스 권한을 켜 주세요');return}
@@ -836,7 +843,11 @@ if(NATIVE){
  $('natTest').onclick=async()=>{try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications){toast('알림 권한을 켜 주세요');natStat();return}syncFloors();const r=await PN.testNotify();toast(r.popup?'3초 뒤 알림이 와요. 홈 화면으로 나가 보세요':'알림 팝업이 꺼져 있어요. 아래 버튼으로 켜 주세요');natStat()}catch(e){}};
  $('natPop').onclick=()=>PN.openNotifySettings().catch(()=>{});
  $('natBatt').onclick=()=>PN.openAppSettings().catch(()=>{});
- $('natSpot').onclick=async()=>{try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications){toast('알림 권한을 켜 주세요');natStat();return}save();await PN.testSpot();toast('3초 뒤 위치 알림이 와요')}catch(e){}};
+ $('natSpot').onclick=async()=>{if(!S.cur){toast('먼저 주차한 층을 하나 기록해 주세요');return}try{const s=await PN.requestPermissions({only:'notifications'});if(!s.notifications){toast('알림 권한을 켜 주세요');natStat();return}save();await PN.testSpot();toast('3초 뒤에 떠요. 홈 화면으로 나가 보세요')}catch(e){}};
+ $('hwSet').onclick=async()=>{try{const s=await PN.requestPermissions({only:'notifications'});await PN.setHomeWifi();toast(s.notifications?'집 와이파이로 저장했어요':'저장했어요. 알림 권한도 켜 주세요')}catch(e){toast((e&&e.message)||'저장하지 못했어요')}natStat()};
+ $('hwOff').onclick=async()=>{try{await PN.clearHomeWifi();toast('집을 나설 때 알림을 껐어요')}catch(e){}natStat()};
+ $('hwOver').onclick=()=>{toast("목록에서 '주차위치'를 찾아 켜 주세요");PN.openOverlaySettings().catch(()=>{})};
+ PN.addListener('showSpot',()=>{['set','tut'].forEach(x=>ovClose(x));if(!$('onb').classList.contains('open'))showPop()});
  $('setBtn').addEventListener('click',natStat);
  // 알림이나 위젯에서 누른 층을 화면에 반영
  const pull=async()=>{try{const r=await PN.takePending();const it=r.items||[];if(!it.length)return;

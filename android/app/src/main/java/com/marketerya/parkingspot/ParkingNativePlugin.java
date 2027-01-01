@@ -40,6 +40,14 @@ public class ParkingNativePlugin extends Plugin {
     public void load() {
         self = new WeakReference<>(this);
         Notifier.channel(getContext());
+        HomeWifiService.start(getContext());
+    }
+
+    /** 집 와이파이가 끊겨서 앱이 열렸을 때: 화면에 위치 팝업을 띄우게 함 */
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        if (intent != null && intent.getBooleanExtra("showSpot", false)) notifyListeners("showSpot", new JSObject(), true);
     }
 
     /** 앱이 열려 있을 때 알림에서 층을 누르면 화면에 바로 반영 */
@@ -63,6 +71,9 @@ public class ParkingNativePlugin extends Plugin {
         r.put("bluetooth", btOk());
         r.put("notifications", notifOk());
         r.put("popup", Notifier.popupOk(c));
+        r.put("homeWifi", !HomeWifiService.home(c).isEmpty());
+        r.put("atHome", !HomeWifiService.home(c).isEmpty() && HomeWifiService.home(c).equals(HomeWifiService.current(c)));
+        r.put("overlay", Settings.canDrawOverlays(c));
         try { r.put("version", c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName); } catch (Exception ignored) {}
         return r;
     }
@@ -148,7 +159,7 @@ public class ParkingNativePlugin extends Plugin {
     @PluginMethod
     public void testSpot(PluginCall call) {
         final Context c = getContext().getApplicationContext();
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Notifier.spot(c), 3000);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> HomeWifiService.left(c), 3000);
         call.resolve();
     }
 
@@ -164,6 +175,29 @@ public class ParkingNativePlugin extends Plugin {
         }
         getContext().startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         call.resolve();
+    }
+
+    /** 지금 연결된 와이파이를 집으로 저장하고 감지를 시작 */
+    @PluginMethod
+    public void setHomeWifi(PluginCall call) {
+        if (!HomeWifiService.save(getContext())) { call.reject("와이파이에 연결돼 있지 않아요. 집 와이파이에 연결한 뒤 눌러 주세요"); return; }
+        call.resolve(status());
+    }
+
+    @PluginMethod
+    public void clearHomeWifi(PluginCall call) {
+        HomeWifiService.clear(getContext());
+        call.resolve(status());
+    }
+
+    /** '다른 앱 위에 표시' 설정 화면 (허용하면 알림뿐 아니라 앱 화면도 바로 뜸) */
+    @PluginMethod
+    public void openOverlaySettings(PluginCall call) {
+        try {
+            getContext().startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            call.resolve();
+        } catch (Exception e) { call.reject("설정 화면을 열지 못했어요"); }
     }
 
     /** 가족과 공유 코드와 내 이름 (알림·위젯으로 저장할 때 서버로 보내는 데 씀). code 가 비면 공유 안 함 */

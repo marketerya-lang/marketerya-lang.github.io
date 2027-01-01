@@ -46,8 +46,9 @@ public class TimerReceiver extends BroadcastReceiver {
             if (p.getLong("timer_at", 0) <= 0) return;
             p.edit().putLong("timer_at", 0).apply();
             Notifier.timer(c);
-        } else if (Intent.ACTION_BOOT_COMPLETED.equals(a)) {
+        } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
             schedule(c);
+            HomeWifiService.start(c); // 재부팅이나 앱 업데이트 뒤에도 집 와이파이 감지를 이어 감
         }
     }
 }
